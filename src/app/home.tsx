@@ -1,6 +1,6 @@
 import {
   fetchFeaturedRestaurants,
-  getEveryRestaurant,,
+  getEveryRestaurant,
 } from "@/api/restaurantApi";
 import { useMyLocation } from "@/utils/useMyLocation";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
