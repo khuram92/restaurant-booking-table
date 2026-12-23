@@ -21,7 +21,7 @@ import {
   type NewRestaurant,
   type Restaurant,
 } from "../../api/restaurantApi";
-import RestaurantForm, { restaurantToForm } from "../components/RestaurantForm";
+import RestaurantForm, { restaurantToForm } from "@/components/RestaurantForm";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 

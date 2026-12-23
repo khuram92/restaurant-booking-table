@@ -14,8 +14,8 @@ import {
 import { getMyBookings, type Booking } from "../api/bookingApi";
 import { resolveImageUrl } from "../api/restaurantApi";
 import { getBookingCode } from "../utils/booking";
-import NavigationBar from "./components/navigationBar";
-import NotificationBell from "./components/NotificationBell";
+import NavigationBar from "@/components/navigationBar";
+import NotificationBell from "@/components/NotificationBell";
 
 type Filter = "all" | Booking["status"];
 

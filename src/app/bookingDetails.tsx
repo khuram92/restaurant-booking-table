@@ -14,7 +14,7 @@ import { cancelBooking, getMyBookings, type Booking } from "../api/bookingApi";
 import { getRestaurantById, type Restaurant } from "../api/restaurantApi";
 import { getMyReviews, type Review } from "../api/reviewApi";
 import { getBookingCode } from "../utils/booking";
-import { ReviewModal } from "./components/ReviewModal";
+import { ReviewModal } from "@/components/ReviewModal";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 

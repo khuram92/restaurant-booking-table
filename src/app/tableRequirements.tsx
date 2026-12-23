@@ -28,7 +28,7 @@ import {
   resolveImageUrl,
   type Restaurant,
 } from "../api/restaurantApi";
-import NotificationBell from "./components/NotificationBell";
+import NotificationBell from "@/components/NotificationBell";
 
 const TOKEN_KEY = "authToken"; // same key used in index.tsx and bookingApi.ts
 

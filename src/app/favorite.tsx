@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { getFavorites, toggleFavorite } from "../api/favoritesApi"; // Update path if needed
 import { resolveImageUrl } from "../api/restaurantApi";
-import NotificationBell from "./components/NotificationBell";
+import NotificationBell from "@/components/NotificationBell";
 
 type FavoriteRestaurant = {
   _id: string;

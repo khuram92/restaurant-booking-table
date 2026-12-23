@@ -18,9 +18,9 @@ import {
   resolveImageUrl,
   type NewRestaurant,
   type Restaurant,
-} from "../../api/restaurantApi";
-import type { Coordinates } from "../../utils/location";
-import { parseTimeToMinutes } from "../../utils/validation";
+} from "../api/restaurantApi";
+import type { Coordinates } from "../utils/location";
+import { parseTimeToMinutes } from "../utils/validation";
 import ImageUploader from "./ImageUploader";
 import LocationPicker from "./LocationPicker";
 

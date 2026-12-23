@@ -15,8 +15,8 @@ import {
 } from "react-native";
 import { createRestaurant, resolveImageUrl } from "../../api/restaurantApi";
 import type { Coordinates } from "../../utils/location";
-import ImageUploader from "../components/ImageUploader";
-import LocationPicker from "../components/LocationPicker";
+import ImageUploader from "@/components/ImageUploader";
+import LocationPicker from "@/components/LocationPicker";
 
 const SEATING_OPTIONS = ["Indoor", "Outdoor", "Smoking"];
 const FLOOR_SUGGESTIONS = [

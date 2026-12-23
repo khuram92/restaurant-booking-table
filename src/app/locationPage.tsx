@@ -1,6 +1,6 @@
 import { View, Text } from 'react-native'
 import React from 'react'
-import NavigationBar from './components/navigationBar'
+import NavigationBar from '@/components/navigationBar'
 
 const LocationPage = () => {
   return (

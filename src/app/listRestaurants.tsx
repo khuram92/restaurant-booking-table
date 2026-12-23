@@ -20,8 +20,8 @@ import {
 import { Searchbar } from "react-native-paper";
 import { getFavorites, toggleFavorite } from "../api/favoritesApi";
 import { resolveImageUrl } from "../api/restaurantApi";
-import NavigationBar from "./components/navigationBar";
-import NotificationBell from "./components/NotificationBell";
+import NavigationBar from "@/components/navigationBar";
+import NotificationBell from "@/components/NotificationBell";
 import { useMyLocation } from "@/utils/useMyLocation";
 import { NEARBY_KM, withDistance } from "@/utils/distance";
 type Restaurant = {

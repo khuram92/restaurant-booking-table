@@ -1,6 +1,6 @@
 import { View } from "react-native";
-import ProfileContent from "./components/ProfileContent";
-import NavigationBar from "./components/navigationBar";
+import ProfileContent from "@/components/ProfileContent";
+import NavigationBar from "@/components/navigationBar";
 
 export default function Profile() {
   return (

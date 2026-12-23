@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { getCurrentLocation, type Coordinates } from "../../utils/location";
+import { getCurrentLocation, type Coordinates } from "../utils/location";
 
 type Props = {
   value: Coordinates | null;

@@ -18,7 +18,7 @@ import {
   deleteReview,
   updateReview,
   type Review,
-} from "../../api/reviewApi";
+} from "../api/reviewApi";
 
 const RATING_LABELS: Record<number, string> = {
   1: "Poor",

@@ -9,7 +9,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { ActivityIndicator, Button, Checkbox } from "react-native-paper";
-import NotificationBell from "./components/NotificationBell";
+import NotificationBell from "@/components/NotificationBell";
 const BookingConfirmation = () => {
   const {
     restaurantId,

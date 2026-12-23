@@ -13,8 +13,8 @@ import {
   View,
 } from "react-native";
 import { ActivityIndicator, Button, TextInput } from "react-native-paper";
-import { deleteMe, getMe, updateMe } from "../../api/authApi";
-import { getAllRestaurants } from "../../api/restaurantApi";
+import { deleteMe, getMe, updateMe } from "../api/authApi";
+import { getAllRestaurants } from "../api/restaurantApi";
 import AvatarPicker from "./AvatarPicker";
 
 type Profile = {

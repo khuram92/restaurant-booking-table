@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, View } from "react-native";
-import { uploadImage } from "../../api/uploadApi";
+import { uploadImage } from "../api/uploadApi";
 
 export default function AvatarPicker({
   uri,
@@ -47,7 +47,7 @@ export default function AvatarPicker({
       accessibilityLabel="Change profile photo"
       style={{ width: size, height: size }}>
       <Image
-        source={uri ? { uri } : require("../../../assets/images/user.png")}
+        source={uri ? { uri } : require("../../assets/images/user.png")}
         style={{ width: size, height: size, borderRadius: size / 2 }}
         className="border-2 border-blue-700"
       />

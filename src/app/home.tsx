@@ -20,8 +20,8 @@ import { ActivityIndicator, Searchbar } from "react-native-paper";
 import { getMe } from "../api/authApi";
 import { getFavorites, toggleFavorite } from "../api/favoritesApi";
 import { resolveImageUrl } from "../api/restaurantApi";
-import NavigationBar from "./components/navigationBar";
-import NotificationBell from "./components/NotificationBell";
+import NavigationBar from "@/components/navigationBar";
+import NotificationBell from "@/components/NotificationBell";
 import { NEARBY_KM, withDistance } from "@/utils/distance";
 
 type Category = {

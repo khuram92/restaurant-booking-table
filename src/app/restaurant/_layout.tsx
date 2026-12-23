@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { Slot, usePathname } from "expo-router";
-import RestaurantNavigationBar from "../components/resaturantNavigationBar";
+import RestaurantNavigationBar from "@/components/resaturantNavigationBar";
 
 export default function RestaurantLayout() {
   const pathname = usePathname().replace(/\/$/, "");

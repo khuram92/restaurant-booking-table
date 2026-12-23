@@ -18,7 +18,7 @@ import {
   type Booking,
 } from "../../api/bookingApi";
 import { getBookingCode } from "../../utils/booking";
-import NotificationBell from "../components/NotificationBell";
+import NotificationBell from "@/components/NotificationBell";
 
 const STATUS_STYLES: Record<string, { label: string; className: string }> = {
   pending: { label: "Pending", className: "bg-yellow-100 text-yellow-700" },

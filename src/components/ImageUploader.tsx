@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { uploadImage, type UploadType } from "../../api/uploadApi";
+import { uploadImage, type UploadType } from "../api/uploadApi";
 
 type Props = {
   images: string[];
