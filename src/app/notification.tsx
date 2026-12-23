@@ -20,7 +20,7 @@ import {
 
 const OWNER_BOOKINGS_ROUTE: Href = "/restaurant/restaurantDashboard";
 const ADMIN_BOOKINGS_ROUTE: Href = "/admin/allBookings";
-
+const OWNER_REVIEWS_ROUTE: Href = "/restaurant/restaurantReviews";
 const timeAgo = (iso: string): string => {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "";
@@ -157,7 +157,8 @@ const Notification = () => {
 
     const role = (await SecureStore.getItemAsync("userRole"))?.toLowerCase();
 
-    if (role === "restaurant") router.push(OWNER_BOOKINGS_ROUTE);
+    if (item.type === "review_new") router.push(OWNER_REVIEWS_ROUTE);
+    else if (role === "restaurant") router.push(OWNER_BOOKINGS_ROUTE);
     else if (role === "admin") router.push(ADMIN_BOOKINGS_ROUTE);
     else {
       router.push({
