@@ -22,6 +22,8 @@ export type NewRestaurant = {
   floorNumbers: string[];
   availableSeats: number;
   seatingTypes: string[];
+  latitude?: number;
+  longitude?: number;
   reviewCount?: number;
   numReviews?: number;
   isFeatured?: boolean; // ignored by the server: only admins can feature a restaurant

@@ -256,7 +256,7 @@ export const StringListInput = ({
           placeholder={placeholder}
           placeholderTextColor="#9ca3af"
           returnKeyType="done"
-          className="flex-1 rounded-lg border border-[#143d7b]] px-3 py-3 text-base text-gray-900"
+          className="flex-1 rounded-lg border border-[#143d7b] px-3 py-3 text-base text-gray-900"
         />
         <Pressable
           onPress={() => add(text)}
