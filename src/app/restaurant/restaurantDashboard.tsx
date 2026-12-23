@@ -18,6 +18,7 @@ import {
   type Booking,
 } from "../../api/bookingApi";
 import { getBookingCode } from "../../utils/booking";
+import NotificationBell from "../components/NotificationBell";
 
 const STATUS_STYLES: Record<string, { label: string; className: string }> = {
   pending: { label: "Pending", className: "bg-yellow-100 text-yellow-700" },
@@ -266,6 +267,11 @@ const RestaurantDashboard = () => {
         <Text className="flex-1 text-2xl font-bold text-blue-900">
           Restaurant Dashboard
         </Text>
+        <NotificationBell
+          color="white"
+          size={22}
+          containerClassName="h-11 w-11 items-center justify-center rounded-full bg-[#143d7b]"
+        />
       </View>
       <View className="my-4">
         <Searchbar
