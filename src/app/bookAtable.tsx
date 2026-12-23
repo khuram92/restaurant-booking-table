@@ -6,8 +6,10 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Linking,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
@@ -132,6 +134,56 @@ export default function BookATable() {
       params: { restaurantId: id },
     });
   };
+  const fullAddress = [
+    restaurant?.address,
+    restaurant?.city,
+    restaurant?.province,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    [restaurant?.name, fullAddress].filter(Boolean).join(", "),
+  )}`;
+
+  const handleCall = () => {
+    const phone = restaurant?.phone?.replace(/[^\d+]/g, "");
+    if (!phone) {
+      Alert.alert("No phone number", "This restaurant hasn't added one yet.");
+      return;
+    }
+    Linking.openURL(`tel:${phone}`).catch(() =>
+      Alert.alert("Could not call", "No phone app is available."),
+    );
+  };
+
+  const handleMap = () => {
+    if (!fullAddress) {
+      Alert.alert("No address", "This restaurant hasn't added one yet.");
+      return;
+    }
+    Linking.openURL(mapUrl).catch(() =>
+      Alert.alert("Could not open the map", "Please try again."),
+    );
+  };
+
+  const handleShare = async () => {
+    if (!restaurant) return;
+    try {
+      await Share.share({
+        message: [
+          restaurant.name,
+          restaurant.cuisines,
+          fullAddress,
+          restaurant.phone,
+          fullAddress ? mapUrl : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      });
+    } catch {
+      Alert.alert("Could not share", "Please try again.");
+    }
+  };
 
   if (loading) {
     return (
@@ -236,15 +288,24 @@ export default function BookATable() {
 
           {/* Quick Actions */}
           <View className="flex-row justify-between mt-6">
-            <Pressable className="flex-row border-2 border-[#143d7b] rounded-full items-center justify-center w-[100px] py-2 gap-2">
+            <Pressable
+              onPress={handleCall}
+              accessibilityRole="button"
+              className="flex-row border-2 border-[#143d7b] rounded-full items-center justify-center w-[100px] py-2 gap-2">
               <Ionicons name="call" size={18} color="#143d7b" />
               <Text className="text-[#143d7b] font-medium">Call</Text>
             </Pressable>
-            <Pressable className="flex-row border-2 border-[#143d7b] rounded-full items-center justify-center w-[100px] py-2 gap-2">
+            <Pressable
+              onPress={handleMap}
+              accessibilityRole="button"
+              className="flex-row border-2 border-[#143d7b] rounded-full items-center justify-center w-[100px] py-2 gap-2">
               <Ionicons name="map" size={18} color="#143d7b" />
               <Text className="text-[#143d7b] font-medium">Map</Text>
             </Pressable>
-            <Pressable className="flex-row border-2 border-[#143d7b] rounded-full items-center justify-center w-[100px] py-2 gap-2">
+            <Pressable
+              onPress={handleShare}
+              accessibilityRole="button"
+              className="flex-row border-2 border-[#143d7b] rounded-full items-center justify-center w-[100px] py-2 gap-2">
               <Ionicons name="share-social" size={18} color="#143d7b" />
               <Text className="text-[#143d7b] font-medium">Share</Text>
             </Pressable>
