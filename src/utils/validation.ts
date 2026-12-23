@@ -14,3 +14,33 @@ export const parseTimeToMinutes = (value?: string): number | null => {
 
   return hours * 60 + minutes;
 };
+
+
+/** Is a restaurant open right now? null if its hours are missing. Handles closing after midnight. */
+export const isOpenNow = (
+  opening?: string,
+  closing?: string,
+  now = new Date(),
+): boolean | null => {
+  const open = parseTimeToMinutes(opening);
+  const close = parseTimeToMinutes(closing);
+  if (open === null || close === null) return null;
+  if (open === close) return true; // open 24 hours
+
+  const current = now.getHours() * 60 + now.getMinutes();
+  return open < close
+    ? current >= open && current < close
+    : current >= open || current < close;
+};
+
+/** Trims names and removes repeats ("Lahore" and "lahore " count as one), sorted A to Z. */
+export const uniqueNames = (names: (string | undefined)[]): string[] => {
+  const found = new Map<string, string>();
+  names.forEach((raw) => {
+    const name = raw?.trim();
+    if (name && !found.has(name.toLowerCase())) {
+      found.set(name.toLowerCase(), name);
+    }
+  });
+  return [...found.values()].sort((a, b) => a.localeCompare(b));
+};

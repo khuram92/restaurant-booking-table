@@ -1,4 +1,5 @@
-import { getAllRestaurants } from "@/api/restaurantApi";
+import { getEveryRestaurant } from "@/api/restaurantApi";
+import { isOpenNow, uniqueNames } from "@/utils/validation";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -8,6 +9,7 @@ import {
   Alert,
   FlatList,
   Image,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,7 +21,6 @@ import { getFavorites, toggleFavorite } from "../api/favoritesApi";
 import { resolveImageUrl } from "../api/restaurantApi";
 import NavigationBar from "./components/navigationBar";
 import NotificationBell from "./components/NotificationBell";
-
 type Restaurant = {
   _id: string;
   name: string;
@@ -30,7 +31,31 @@ type Restaurant = {
   rating: number;
   reviewCount: number;
   distance?: string;
+  openingTime?: string;
+  closingTime?: string;
 };
+
+const RATING_OPTIONS = [0, 3, 4, 4.5]; // 0 = any rating
+
+const FilterChip = ({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) => (
+  <Pressable
+    onPress={onPress}
+    accessibilityRole="button"
+    accessibilityState={{ selected }}
+    className={`rounded-full border px-4 py-2 ${
+      selected ? "border-[#143d7b] bg-[#143d7b]" : "border-gray-300 bg-white"
+    }`}>
+    <Text className={selected ? "text-white" : "text-black"}>{label}</Text>
+  </Pressable>
+);
 
 const Stars = ({ rating }: { rating: number }) => (
   <View className="flex-row items-center">
@@ -134,6 +159,10 @@ export default function ListRestaurants() {
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [selectedCity, setSelectedCity] = useState("All");
+  const [minRating, setMinRating] = useState(0);
+  const [openOnly, setOpenOnly] = useState(false);
   const getStoredToken = async (): Promise<string | null> => {
     try {
       return await SecureStore.getItemAsync("authToken");
@@ -147,15 +176,12 @@ export default function ListRestaurants() {
     try {
       const token = await getStoredToken();
 
-      const restaurantsData = await getAllRestaurants();
+      const restaurantsData = await getEveryRestaurant();
       setRestaurants(restaurantsData);
 
-      const uniqueCuisines = Array.from(
-        new Set(
-          restaurantsData
-            .map((restaurant) => restaurant.cuisines)
-            .filter(Boolean),
-        ),
+      // "Italian, BBQ" becomes two separate options
+      const uniqueCuisines = uniqueNames(
+        restaurantsData.flatMap((r) => (r.cuisines ?? "").split(/[,|]/)),
       );
       setCuisines(["All", ...uniqueCuisines]);
 
@@ -231,8 +257,33 @@ export default function ListRestaurants() {
     const matchesCuisine =
       selectedCuisine === "All" ||
       r.cuisines?.toLowerCase().includes(selectedCuisine.toLowerCase());
-    return matchesSearch && matchesCuisine;
+    const matchesCity =
+      selectedCity === "All" ||
+      r.city?.trim().toLowerCase() === selectedCity.toLowerCase();
+    const matchesRating = (r.rating || 0) >= minRating;
+    const matchesOpen =
+      !openOnly || isOpenNow(r.openingTime, r.closingTime) === true;
+
+    return (
+      matchesSearch &&
+      matchesCuisine &&
+      matchesCity &&
+      matchesRating &&
+      matchesOpen
+    );
   });
+
+  const cities = ["All", ...uniqueNames(restaurants.map((r) => r.city))];
+  const activeFilters =
+    (selectedCity !== "All" ? 1 : 0) +
+    (minRating > 0 ? 1 : 0) +
+    (openOnly ? 1 : 0);
+
+  const clearFilters = () => {
+    setSelectedCity("All");
+    setMinRating(0);
+    setOpenOnly(false);
+  };
 
   if (loading) {
     return (
@@ -333,9 +384,14 @@ export default function ListRestaurants() {
             </Pressable>
           </View>
 
-          <Pressable className="flex-row items-center gap-1 px-4 py-2 rounded-full border border-[#143d7b] bg-blue-50">
+          <Pressable
+            onPress={() => setShowFilters(true)}
+            accessibilityRole="button"
+            className="flex-row items-center gap-1 px-4 py-2 rounded-full border border-[#143d7b] bg-blue-50">
             <Ionicons name="settings-outline" size={18} color="#143d7b" />
-            <Text className="font-semibold text-[#143d7b]">Filters</Text>
+            <Text className="font-semibold text-[#143d7b]">
+              Filters{activeFilters > 0 ? ` (${activeFilters})` : ""}
+            </Text>
           </Pressable>
         </View>
 
@@ -367,6 +423,89 @@ export default function ListRestaurants() {
         />
       </View>
       <NavigationBar />
+      <Modal
+        visible={showFilters}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowFilters(false)}>
+        <View className="flex-1 justify-end bg-black/50">
+          <View className="max-h-[80%] rounded-t-3xl bg-white px-5 pb-10 pt-5">
+            <View className="mb-2 flex-row items-center justify-between">
+              <Text className="text-2xl font-bold text-[#143d7b]">Filters</Text>
+              <Pressable
+                onPress={() => setShowFilters(false)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Close filters">
+                <Ionicons name="close" size={26} color="#143d7b" />
+              </Pressable>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <Text className="mb-2 mt-3 text-base font-bold text-black">
+                City
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {cities.map((city) => (
+                  <FilterChip
+                    key={city}
+                    label={city}
+                    selected={selectedCity === city}
+                    onPress={() => setSelectedCity(city)}
+                  />
+                ))}
+              </View>
+
+              <Text className="mb-2 mt-5 text-base font-bold text-black">
+                Rating
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {RATING_OPTIONS.map((value) => (
+                  <FilterChip
+                    key={value}
+                    label={value === 0 ? "Any" : `${value}+ stars`}
+                    selected={minRating === value}
+                    onPress={() => setMinRating(value)}
+                  />
+                ))}
+              </View>
+
+              <Text className="mb-2 mt-5 text-base font-bold text-black">
+                Opening hours
+              </Text>
+              <View className="flex-row gap-2">
+                <FilterChip
+                  label="Any time"
+                  selected={!openOnly}
+                  onPress={() => setOpenOnly(false)}
+                />
+                <FilterChip
+                  label="Open now"
+                  selected={openOnly}
+                  onPress={() => setOpenOnly(true)}
+                />
+              </View>
+            </ScrollView>
+
+            <View className="mt-6 flex-row gap-3">
+              <Pressable
+                onPress={clearFilters}
+                accessibilityRole="button"
+                className="flex-1 items-center rounded-full border border-[#143d7b] py-3">
+                <Text className="font-semibold text-[#143d7b]">Clear</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setShowFilters(false)}
+                accessibilityRole="button"
+                className="flex-1 items-center rounded-full bg-[#143d7b] py-3">
+                <Text className="font-semibold text-white">
+                  Show {filteredRestaurants.length}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
