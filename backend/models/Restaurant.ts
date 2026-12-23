@@ -17,6 +17,8 @@ export interface IRestaurant extends Document {
   floorNumbers: string[];
   availableSeats: number;
   seatingTypes: string[];
+  latitude?: number;
+  longitude?: number;
   isActive: boolean;
   isFeatured: boolean;
 }
@@ -45,6 +47,8 @@ const restaurantSchema = new Schema<IRestaurant>(
     availableSeats: { type: Number, default: 0, min: 0 },
     seatingTypes: { type: [String], default: [] },
     reviewCount: { type: Number, default: 0, min: 0 },
+    latitude: { type: Number, min: -90, max: 90 },
+    longitude: { type: Number, min: -180, max: 180 },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true },
