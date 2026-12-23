@@ -44,6 +44,8 @@ export interface Restaurant {
   floorNumbers: string[];
   availableSeats: number;
   seatingTypes: string[];
+  latitude?: number;
+  longitude?: number;
   isFeatured?: boolean;
   isActive?: boolean;
 }

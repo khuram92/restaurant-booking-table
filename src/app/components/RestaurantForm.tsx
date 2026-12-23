@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -19,8 +19,10 @@ import {
   type NewRestaurant,
   type Restaurant,
 } from "../../api/restaurantApi";
+import type { Coordinates } from "../../utils/location";
 import { parseTimeToMinutes } from "../../utils/validation";
 import ImageUploader from "./ImageUploader";
+import LocationPicker from "./LocationPicker";
 
 export const SEATING_OPTIONS = ["Indoor", "Outdoor", "Smoking"];
 export const FLOOR_SUGGESTIONS = [
@@ -46,6 +48,7 @@ export type RestaurantFormValues = {
   seatingTypes: string[];
   floorNumbers: string[];
   images: string[];
+  location: Coordinates | null;
 };
 
 export const emptyRestaurantForm: RestaurantFormValues = {
@@ -62,6 +65,7 @@ export const emptyRestaurantForm: RestaurantFormValues = {
   seatingTypes: [],
   floorNumbers: [],
   images: [],
+  location: null,
 };
 
 // A saved restaurant -> the values the form starts with
@@ -78,7 +82,11 @@ export const restaurantToForm = (r: Restaurant): RestaurantFormValues => ({
   availableSeats: r.availableSeats ? String(r.availableSeats) : "",
   seatingTypes: r.seatingTypes ?? [],
   floorNumbers: r.floorNumbers ?? [],
-  images: getRestaurantImageUrls(r.images), // old pasted links become real image URLs
+  images: getRestaurantImageUrls(r.images), 
+  location:
+  r.latitude !== undefined && r.longitude !== undefined
+    ? { latitude: r.latitude, longitude: r.longitude }
+    : null,
 });
 
 // The form values -> what the API expects
@@ -102,6 +110,7 @@ const formToPayload = (v: RestaurantFormValues): NewRestaurant => ({
   floorNumbers: v.floorNumbers,
   availableSeats: Number(v.availableSeats),
   seatingTypes: v.seatingTypes,
+  ...(v.location ?? {}), // latitude and longitude, if set
 });
 
 const validate = (v: RestaurantFormValues): string | null => {
@@ -261,7 +270,9 @@ export const StringListInput = ({
       {suggestions.length > 0 && (
         <View className="mt-2 flex-row flex-wrap">
           {suggestions
-            .filter((s) => !items.some((i) => i.toLowerCase() === s.toLowerCase()))
+            .filter(
+              (s) => !items.some((i) => i.toLowerCase() === s.toLowerCase()),
+            )
             .map((s) => (
               <Pressable
                 key={s}
@@ -279,7 +290,9 @@ export const StringListInput = ({
             <View
               key={item}
               className="mb-2 mr-2 flex-row items-center rounded-full bg-blue-100 px-3 py-1">
-              <Text numberOfLines={1} className="max-w-[220px] text-sm text-[#143d7b]">
+              <Text
+                numberOfLines={1}
+                className="max-w-[220px] text-sm text-[#143d7b]">
                 {item}
               </Text>
               <Pressable
@@ -387,6 +400,7 @@ const RestaurantForm = ({
           onChangeText={set("address")}
           placeholder="Street, area"
         />
+        <LocationPicker value={values.location} onChange={set("location")} />
         <Field
           label="Phone"
           required

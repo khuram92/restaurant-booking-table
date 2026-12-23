@@ -1,3 +1,6 @@
+import { Ionicons } from "@expo/vector-icons";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -9,13 +12,11 @@ import {
   Text,
   TextInput,
   View,
-  type TextInputProps,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { router } from "expo-router";
 import { createRestaurant, resolveImageUrl } from "../../api/restaurantApi";
+import type { Coordinates } from "../../utils/location";
 import ImageUploader from "../components/ImageUploader";
+import LocationPicker from "../components/LocationPicker";
 
 const SEATING_OPTIONS = ["Indoor", "Outdoor", "Smoking"];
 const FLOOR_SUGGESTIONS = [
@@ -43,6 +44,7 @@ export default function CreateRestaurant() {
   const [seatingTypes, setSeatingTypes] = useState<string[]>([]);
   const [floors, setFloors] = useState<string[]>([]);
   const [images, setImages] = useState<string[]>([]);
+  const [location, setLocation] = useState<Coordinates | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const set = (key: keyof typeof emptyForm) => (value: string) =>
@@ -123,6 +125,7 @@ export default function CreateRestaurant() {
         floorNumbers: floors,
         availableSeats: Number(form.availableSeats),
         seatingTypes,
+        ...(location ?? {}),
       });
 
       Alert.alert("Restaurant created", "Your restaurant is now live.", [
@@ -252,6 +255,9 @@ export default function CreateRestaurant() {
             {errors.address}
           </Text>
         ) : null}
+        <View className="mt-4">
+          <LocationPicker value={location} onChange={setLocation} />
+        </View>
         <Text className="mb-1 text-sm font-semibold text-gray-700">Phone</Text>
         <TextInput
           value={form.phone}
