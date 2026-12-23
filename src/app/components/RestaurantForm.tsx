@@ -262,7 +262,7 @@ export const StringListInput = ({
           onPress={() => add(text)}
           accessibilityRole="button"
           accessibilityLabel={`Add ${label}`}
-          className="ml-2 h-12 w-12 items-center justify-center rounded-lg bg-[#143d7b]]">
+          className="ml-2 h-12 w-12 items-center justify-center rounded-lg bg-[#143d7b]">
           <Ionicons name="add" size={24} color="white" />
         </Pressable>
       </View>

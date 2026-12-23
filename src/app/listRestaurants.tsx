@@ -16,11 +16,14 @@ import {
   Text,
   View,
 } from "react-native";
+
 import { Searchbar } from "react-native-paper";
 import { getFavorites, toggleFavorite } from "../api/favoritesApi";
 import { resolveImageUrl } from "../api/restaurantApi";
 import NavigationBar from "./components/navigationBar";
 import NotificationBell from "./components/NotificationBell";
+import { useMyLocation } from "@/utils/useMyLocation";
+import { NEARBY_KM, withDistance } from "@/utils/distance";
 type Restaurant = {
   _id: string;
   name: string;
@@ -30,6 +33,8 @@ type Restaurant = {
   images: string[];
   rating: number;
   reviewCount: number;
+  latitude?: number;
+  longitude?: number;
   distance?: string;
   openingTime?: string;
   closingTime?: string;
@@ -106,11 +111,13 @@ const RestaurantCard = ({
           </Text>
         )}
 
-        <View className="absolute bottom-2 right-2 rounded-lg bg-[#143d7b] px-2 py-0.5">
-          <Text className="text-xs font-bold text-white">
-            {item.distance || "Unknown"}
-          </Text>
-        </View>
+        {item.distance && (
+          <View className="absolute bottom-2 right-2 rounded-lg bg-[#143d7b] px-2 py-0.5">
+            <Text className="text-xs font-bold text-white">
+              {item.distance}
+            </Text>
+          </View>
+        )}
       </View>
 
       <View className="flex-1 justify-between px-3 py-1">
@@ -154,7 +161,12 @@ export default function ListRestaurants() {
   const [search, setSearch] = useState("");
   const [cuisines, setCuisines] = useState<string[]>(["All"]);
   const [selectedCuisine, setSelectedCuisine] = useState("All");
-  const [activeTab, setActiveTab] = useState<"Nearby" | "All">("Nearby");
+  const [activeTab, setActiveTab] = useState<"Nearby" | "All">("All");
+  const { myLocation, locating, findMe } = useMyLocation();
+
+  const showNearby = async () => {
+    if (await findMe()) setActiveTab("Nearby");
+  };
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -273,7 +285,15 @@ export default function ListRestaurants() {
     );
   });
 
+  const visibleRestaurants = withDistance(
+    filteredRestaurants,
+    myLocation,
+    activeTab === "Nearby",
+  );
+
   const cities = ["All", ...uniqueNames(restaurants.map((r) => r.city))];
+
+ 
   const activeFilters =
     (selectedCity !== "All" ? 1 : 0) +
     (minRating > 0 ? 1 : 0) +
@@ -359,7 +379,8 @@ export default function ListRestaurants() {
         <View className="flex-row items-center justify-between mb-4">
           <View className="flex-row rounded-full bg-gray-100 p-1 mt-2">
             <Pressable
-              onPress={() => setActiveTab("Nearby")}
+              onPress={showNearby}
+              disabled={locating}
               className={`px-5 py-2 rounded-full ${
                 activeTab === "Nearby" ? "bg-[#143d7b]" : "bg-transparent"
               }`}>
@@ -367,7 +388,7 @@ export default function ListRestaurants() {
                 className={`font-semibold ${
                   activeTab === "Nearby" ? "text-white" : "text-[#143d7b]"
                 }`}>
-                Nearby
+               {locating ? "Finding you..." : "Nearby"}
               </Text>
             </Pressable>
             <Pressable
@@ -399,7 +420,7 @@ export default function ListRestaurants() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
-          data={filteredRestaurants}
+          data={visibleRestaurants}
           keyExtractor={(item) => item._id}
           renderItem={({ item }) => (
             <RestaurantCard
@@ -416,7 +437,9 @@ export default function ListRestaurants() {
                 No Restaurants Found
               </Text>
               <Text className="mt-1 text-center text-sm text-gray-400">
-                Try searching for a different name or category.
+                {activeTab === "Nearby"
+                  ? `Nothing within ${NEARBY_KM} km. Tap All to see every restaurant.`
+                  : "Try searching for a different name or category."}
               </Text>
             </View>
           }
@@ -499,7 +522,7 @@ export default function ListRestaurants() {
                 accessibilityRole="button"
                 className="flex-1 items-center rounded-full bg-[#143d7b] py-3">
                 <Text className="font-semibold text-white">
-                  Show {filteredRestaurants.length}
+                  Show {visibleRestaurants.length}
                 </Text>
               </Pressable>
             </View>

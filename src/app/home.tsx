@@ -1,7 +1,8 @@
 import {
   fetchFeaturedRestaurants,
-  getAllRestaurants,
+  getEveryRestaurant,,
 } from "@/api/restaurantApi";
+import { useMyLocation } from "@/utils/useMyLocation";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Link, router, useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -21,6 +22,7 @@ import { getFavorites, toggleFavorite } from "../api/favoritesApi";
 import { resolveImageUrl } from "../api/restaurantApi";
 import NavigationBar from "./components/navigationBar";
 import NotificationBell from "./components/NotificationBell";
+import { NEARBY_KM, withDistance } from "@/utils/distance";
 
 type Category = {
   label: string;
@@ -37,7 +39,9 @@ type Restaurant = {
   images: string[];
   rating: number;
   reviewCount: number;
+  latitude?: number;
   distance?: string;
+  longitude?: number;
   isFeatured?: boolean;
 };
 
@@ -92,11 +96,13 @@ const RestaurantCard = ({
           </Text>
         )}
 
-        <View className="absolute bottom-2 right-2 rounded-lg bg-[#143d7b] px-2 py-0.5">
-          <Text className="text-xs font-bold text-white">
-            {item.distance || "Unknown"}
-          </Text>
-        </View>
+        {item.distance && (
+          <View className="absolute bottom-2 right-2 rounded-lg bg-[#143d7b] px-2 py-0.5">
+            <Text className="text-xs font-bold text-white">
+              {item.distance}
+            </Text>
+          </View>
+        )}
       </View>
 
       <View className="flex-1 justify-between px-3 py-1">
@@ -195,7 +201,12 @@ const FeaturedHorizontalCard = ({ item }: { item: Restaurant }) => {
 
 export default function Home() {
   const [search, setSearch] = useState("");
-  const [activeTab, setActiveTab] = useState<"Nearby" | "All">("Nearby");
+  const [activeTab, setActiveTab] = useState<"Nearby" | "All">("All");
+  const { myLocation, locating, findMe } = useMyLocation();
+
+  const showNearby = async () => {
+    if (await findMe()) setActiveTab("Nearby");
+  };
   const categories: Category[] = [
     {
       label: "Surprise Me",
@@ -258,7 +269,7 @@ export default function Home() {
       const token = await getStoredToken();
 
       const [restaurantsData, featuredData] = await Promise.all([
-        getAllRestaurants(),
+        getEveryRestaurant(),
         fetchFeaturedRestaurants(),
       ]);
 
@@ -335,12 +346,18 @@ export default function Home() {
   };
 
   const filteredRestaurants = restaurants.filter((r) => {
-    const matchesSearch =
-      r.name.toLowerCase().includes(search.toLowerCase()) ||
-      r.cuisines?.toLowerCase().includes(search.toLowerCase());
+  const matchesSearch =
+    r.name.toLowerCase().includes(search.toLowerCase()) ||
+    r.cuisines?.toLowerCase().includes(search.toLowerCase());
 
-    return matchesSearch;
-  });
+  return matchesSearch;
+});
+
+const visibleRestaurants = withDistance(
+  filteredRestaurants,
+  myLocation,
+  activeTab === "Nearby",
+);
 
   if (loading) {
     return (
@@ -398,8 +415,9 @@ export default function Home() {
         </View>
 
         {/* Search Bar */}
-        <View className="flex-row items-center rounded-full mt-4 mb-4" 
-        style={{ boxShadow: "0px 6px 6px -2px rgba(0,0,0,0.25)" }}>
+        <View
+          className="flex-row items-center rounded-full mt-4 mb-4"
+          style={{ boxShadow: "0px 6px 6px -2px rgba(0,0,0,0.25)" }}>
           <Searchbar
             value={search}
             onChangeText={setSearch}
@@ -411,7 +429,7 @@ export default function Home() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
-          data={filteredRestaurants}
+          data={visibleRestaurants}
           keyExtractor={(item) => item._id}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
@@ -464,12 +482,13 @@ export default function Home() {
               {/* Nearby Section Header */}
               <View className="flex my-2 mb-4">
                 <Text className="font-bold text-black text-xl">
-                  Nearby Restaurant
+                  Restaurant
                 </Text>
                 <View className="flex-row justify-between my-4">
                   <View className="flex-row rounded-full bg-gray-100">
                     <Pressable
-                      onPress={() => setActiveTab("Nearby")}
+                      onPress={showNearby}
+                      disabled={locating}
                       className={`px-5 py-2 rounded-full ${
                         activeTab === "Nearby"
                           ? "bg-[#143d7b]"
@@ -479,7 +498,7 @@ export default function Home() {
                         className={`font-semibold ${
                           activeTab === "Nearby" ? "text-white" : "text-black"
                         }`}>
-                        Nearby
+                        {locating ? "Finding you..." : "Nearby"}
                       </Text>
                     </Pressable>
                     <Pressable
@@ -525,7 +544,9 @@ export default function Home() {
                 No Restaurants Found
               </Text>
               <Text className="mt-1 text-center text-sm text-gray-900">
-                Try searching for a different name or category.
+                {activeTab === "Nearby"
+  ? `Nothing within ${NEARBY_KM} km. Tap All to see every restaurant.`
+  : "Try searching for a different name or category."}
               </Text>
             </View>
           }
