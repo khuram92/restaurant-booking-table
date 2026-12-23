@@ -1,6 +1,6 @@
 import type { Coordinates } from "./location";
 
-export const NEARBY_KM = 25;
+export const NEARBY_KM = 50;
 
 /** Straight-line distance in km. */
 export const distanceKm = (a: Coordinates, b: Coordinates): number => {
