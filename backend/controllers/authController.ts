@@ -313,13 +313,11 @@ export const deleteAccount = async (req: AuthRequest, res: Response) => {
       return res.status(401).json({ message: "Incorrect password" });
     }
 
-    if (user.role === "restaurant") {
-      const owned = await Restaurant.countDocuments({ owner: user._id });
-      if (owned > 0) {
-        return res.status(400).json({
-          message: "Remove your restaurants before deleting your account",
-        });
-      }
+    const owned = await Restaurant.countDocuments({ owner: user._id });
+    if (owned > 0) {
+      return res.status(400).json({
+        message: "Remove your restaurants before deleting your account",
+      });
     }
     await deleteUserCascade(user._id);
     await user.deleteOne();

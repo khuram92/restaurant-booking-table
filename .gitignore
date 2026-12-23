@@ -42,3 +42,5 @@ example
 /ios
 /android
 backend/.env
+
+.env
