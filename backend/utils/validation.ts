@@ -230,7 +230,18 @@ export const sanitizeRestaurantInput = (
     }
     data.availableSeats = n;
   }
-
+  // Map location: latitude and longitude always come together
+  if (body.latitude !== undefined || body.longitude !== undefined) {
+    const { latitude, longitude } = body;
+    const ok =
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      Math.abs(latitude) <= 90 &&
+      Math.abs(longitude) <= 180;
+    if (!ok) return { error: "Invalid map location" };
+    data.latitude = latitude;
+    data.longitude = longitude;
+  }
   if (body.images !== undefined) {
     const imgs = body.images;
     if (
@@ -252,4 +263,3 @@ export const sanitizeRestaurantInput = (
 
   return { data };
 };
-
