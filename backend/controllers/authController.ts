@@ -222,10 +222,17 @@ export const updateAccount = async (req: AuthRequest, res: Response) => {
     }
 
     if (phone !== undefined) {
-      if (typeof phone !== "string" || !phone.trim()) {
-        return res.status(400).json({ message: "Phone cannot be empty" });
+      const normalizedPhone = normalizePhone(phone);
+      // An unchanged old number is allowed, so older accounts can still save
+      if (
+        normalizedPhone !== user.phone &&
+        !PAKISTANI_PHONE_REGEX.test(normalizedPhone)
+      ) {
+        return res.status(400).json({
+          message: "Please enter a valid Pakistani phone number",
+        });
       }
-      user.phone = phone.trim();
+      user.phone = normalizedPhone;
     }
 
     if (address !== undefined) {
@@ -251,10 +258,11 @@ export const updateAccount = async (req: AuthRequest, res: Response) => {
     }
 
     if (changingPassword) {
-      if (typeof newPassword !== "string" || newPassword.length < 8) {
-        return res
-          .status(400)
-          .json({ message: "New password must be at least 8 characters" });
+      if (
+        typeof newPassword !== "string" ||
+        !PASSWORD_REGEX.test(newPassword)
+      ) {
+        return res.status(400).json({ message: PASSWORD_MESSAGE });
       }
       user.password = await bcrypt.hash(newPassword, 10);
     }

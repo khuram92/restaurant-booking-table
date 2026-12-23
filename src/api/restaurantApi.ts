@@ -210,3 +210,14 @@ export const updateRestaurant = async (
     );
   }
 };
+// Seats left for a date and time. null means the restaurant has no seat limit.
+export const getSeatsLeft = async (
+  restaurantId: string,
+  date: string,
+  time: string,
+): Promise<number | null> => {
+  const response = await API.get(`/restaurants/${restaurantId}/seats`, {
+    params: { date, time },
+  });
+  return response.data.seatsLeft;
+};

@@ -1,8 +1,7 @@
 import axios from "axios";
 import type { Restaurant } from "./restaurantApi"; // update to your restaurant API file name
 
-const API_URL = "http://10.0.2.2:3000/api"; // same as your restaurant API
-
+import { API_URL } from "./config";
 const API = axios.create({
   baseURL: API_URL,
 });
@@ -32,7 +31,9 @@ const mapToFavorite = (r: Restaurant): FavoriteRestaurant => ({
   image: r.images?.length ? r.images[0] : null,
 });
 
-export const getFavorites = async (token: string): Promise<FavoriteRestaurant[]> => {
+export const getFavorites = async (
+  token: string,
+): Promise<FavoriteRestaurant[]> => {
   const response = await API.get("/favorites", authHeader(token));
   const list: Restaurant[] = response.data.favorites ?? [];
   return list.filter(Boolean).map(mapToFavorite);
@@ -42,7 +43,7 @@ export const toggleFavorite = async (token: string, restaurantId: string) => {
   const response = await API.post(
     `/favorites/${restaurantId}/toggle`,
     {},
-    authHeader(token)
+    authHeader(token),
   );
   return response.data as { message: string; isFavorite: boolean };
 };

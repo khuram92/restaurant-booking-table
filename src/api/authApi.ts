@@ -1,5 +1,4 @@
-const API_URL = "http://10.0.2.2:3000/api";
-
+import { API_URL } from "./config";
 async function request<T>(
   path: string,
   options: {

@@ -6,6 +6,7 @@ import {
   getFeaturedRestaurants,
   getMyRestaurant,
   getRestaurantById,
+  getSeatsLeft,
   updateRestaurant,
 } from "../controllers/restaurantController.js";
 import {
@@ -33,5 +34,5 @@ router.delete(
   authorize("restaurant", "admin"),
   deleteRestaurant,
 );
-
+router.get("/:id/seats", getSeatsLeft);
 export default router;

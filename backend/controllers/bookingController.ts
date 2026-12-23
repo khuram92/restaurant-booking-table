@@ -18,7 +18,9 @@ import {
   parseTimeToMinutes,
   toDayStart,
 } from "../utils/bookingTime.js";
+
 import { getParam } from "../utils/validation.js";
+import { getSeatsTaken } from "../utils/capacity.js";
 
 const MAX_GUESTS = 500;
 const MAX_REQUEST_LENGTH = 1000;
@@ -142,20 +144,8 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
         });
       }
 
-      const { from, to } = getDayRange(day);
-      const [taken] = await Booking.aggregate([
-        {
-          $match: {
-            restaurant: restaurant._id,
-            date: { $gte: from, $lt: to },
-            time: bookingTime,
-            status: { $in: ["pending", "confirmed"] },
-          },
-        },
-        { $group: { _id: null, guests: { $sum: "$guests" } } },
-      ]);
-
-      const remaining = restaurant.availableSeats - (taken?.guests ?? 0);
+     const taken = await getSeatsTaken(restaurant, start);
+const remaining = restaurant.availableSeats - taken;
       if (guestCount > remaining) {
         return res.status(400).json({
           message:
@@ -176,6 +166,15 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
       floor: String(floor).trim(),
       request: request?.trim() || undefined,
     });
+    if (restaurant.availableSeats) {
+      const taken = await getSeatsTaken(restaurant, start, booking._id);
+      if (taken + guestCount > restaurant.availableSeats) {
+        await booking.deleteOne();
+        return res.status(409).json({
+          message: "Those seats were just taken. Please try again.",
+        });
+      }
+    }
     void notifyBookingCreated({
       _id: booking._id,
       customer: req.userId as string,

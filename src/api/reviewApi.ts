@@ -1,7 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 
-const API_URL = "http://10.0.2.2:3000/api";
-
+import { API_URL } from "./config";
 // Same limit the backend enforces
 export const MAX_REVIEW_LENGTH = 1000;
 

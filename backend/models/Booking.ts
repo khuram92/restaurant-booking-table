@@ -27,9 +27,9 @@ const bookingSchema = new Schema<IBooking>(
     },
     date: { type: Date, required: true },
     time: { type: String, required: true },
-    guests: { type: Number, required: true, min: 1, max: 50 },
+    guests: { type: Number, required: true, min: 1, max: 500 },
     seatingType: { type: String, required: true },
-    request: { type: String, maxlength: 500 },
+    request: { type: String, maxlength: 1000 },
     floor: { type: String }, // enforced in createBooking; older bookings may lack it
 
     status: {

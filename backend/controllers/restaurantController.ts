@@ -9,6 +9,8 @@ import {
   parsePaging,
   sanitizeRestaurantInput,
 } from "../utils/validation.js";
+import { getBookingStart } from "../utils/bookingTime.js";
+import { getSeatsTaken } from "../utils/capacity.js";
 
 export const createRestaurant = async (req: AuthRequest, res: Response) => {
   try {
@@ -278,5 +280,44 @@ export const getFeaturedRestaurants = async (
       success: false,
       message: "Error fetching featured restaurants",
     });
+  }
+};
+
+// Seats left for a date and time. null means the restaurant has no seat limit.
+export const getSeatsLeft = async (req: AuthRequest, res: Response) => {
+  try {
+    const id = getParam(req.params.id);
+    const { date, time } = req.query;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid restaurant id" });
+    }
+    if (typeof date !== "string" || typeof time !== "string") {
+      return res.status(400).json({ message: "Date and time are required" });
+    }
+
+    const restaurant = await Restaurant.findById(id);
+    if (!restaurant || restaurant.isActive === false) {
+      return res.status(404).json({ message: "Restaurant not found" });
+    }
+    if (!restaurant.availableSeats) {
+      return res.status(200).json({ seatsLeft: null });
+    }
+
+    const start = getBookingStart(date, time, {
+      opening: restaurant.openingTime,
+      closing: restaurant.closingTime,
+    });
+    if (!start) {
+      return res.status(400).json({ message: "Invalid date or time" });
+    }
+
+    const taken = await getSeatsTaken(restaurant, start);
+    return res
+      .status(200)
+      .json({ seatsLeft: Math.max(0, restaurant.availableSeats - taken) });
+  } catch (error) {
+    console.error("Get seats left error:", error);
+    return res.status(500).json({ message: "Something went wrong" });
   }
 };

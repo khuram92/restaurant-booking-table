@@ -12,13 +12,15 @@ import {
 } from "../controllers/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import {
+  forgotPasswordLimiter,
   loginLimiter,
+  otpLimiter,
   signupLimiter,
 } from "../middleware/limiterMiddleware.js";
 const router = Router();
-router.post("/forgot-password", forgotPassword);
-router.post("/verify-otp", verifyOtp);
-router.post("/reset-password", resetPassword);
+router.post("/forgot-password", forgotPasswordLimiter, forgotPassword);
+router.post("/verify-otp", otpLimiter, verifyOtp);
+router.post("/reset-password", otpLimiter, resetPassword);
 
 router.post("/signup", signupLimiter, signup);
 router.post("/login", loginLimiter, login);

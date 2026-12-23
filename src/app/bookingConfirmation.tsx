@@ -100,8 +100,8 @@ const BookingConfirmation = () => {
       });
 
       Alert.alert(
-        "Booking Confirmed",
-        "Your table has been booked successfully!",
+        "Request Sent",
+"Your booking request has been sent. We'll notify you when the restaurant responds.",
         [
           {
             text: "OK",
@@ -300,7 +300,7 @@ const BookingConfirmation = () => {
           disabled={!agreed || loading}
           loading={loading}
           onPress={handleConfirmBooking}>
-          Confirm Booking
+          Send Booking Request
         </Button>
       </View>
     </View>

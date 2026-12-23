@@ -24,6 +24,7 @@ import {
 } from "../api/favoritesApi";
 import {
   getRestaurantById,
+  getSeatsLeft,
   resolveImageUrl,
   type Restaurant,
 } from "../api/restaurantApi";
@@ -90,7 +91,7 @@ const TableRequirements = () => {
   );
   const [specialRequest, setSpecialRequest] = useState("");
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
-
+  const [seatsLeft, setSeatsLeft] = useState<number | null>(null);
   // Load restaurant + whether it's already a favourite
   useEffect(() => {
     const load = async () => {
@@ -158,16 +159,31 @@ const TableRequirements = () => {
   useEffect(() => {
     if (selectedTime && isSlotPast(selectedTime)) setSelectedTime(null);
   }, [date]);
+  // Ask the server how many seats are left for the chosen date and time
+  useEffect(() => {
+    setSeatsLeft(null);
+    if (!restaurantId || !selectedTime) return;
 
+    let active = true;
+    getSeatsLeft(restaurantId, date.toISOString(), selectedTime)
+      .then((left) => {
+        if (!active) return;
+        setSeatsLeft(left);
+        if (left !== null) {
+          setGuestCount((count) => Math.max(1, Math.min(count, left)));
+        }
+      })
+      .catch((err) => console.log("Could not load seats left:", err?.message));
+
+    return () => {
+      active = false; // ignore a late answer for an old date or time
+    };
+  }, [restaurantId, date, selectedTime]);
   // Selected values default to the first real option
   const area = selectedArea ?? seatingOptions[0];
   const selectedFloor = selectedFloorState ?? floorOptions[0];
 
-  const maxSeats =
-    typeof restaurant?.availableSeats === "number" &&
-    restaurant.availableSeats > 0
-      ? restaurant.availableSeats
-      : undefined;
+  const maxSeats = seatsLeft ?? (restaurant?.availableSeats || undefined);
 
   const handleToggleFavorite = async () => {
     if (!restaurantId) return;
@@ -199,6 +215,10 @@ const TableRequirements = () => {
   const handleContinue = () => {
     if (!selectedTime) {
       Alert.alert("Select a time", "Please choose a time first.");
+      return;
+    }
+    if (seatsLeft === 0) {
+      Alert.alert("Fully booked", "Please choose another time.");
       return;
     }
 
@@ -401,7 +421,11 @@ const TableRequirements = () => {
           </Text>
           {maxSeats !== undefined && (
             <Text className="text-[#143d7b] font-bold text-sm">
-              Available {maxSeats} Seats
+              {seatsLeft === null
+                ? `${maxSeats} seats in total`
+                : seatsLeft === 0
+                  ? "Fully booked"
+                  : `${seatsLeft} seats left`}
             </Text>
           )}
         </View>
