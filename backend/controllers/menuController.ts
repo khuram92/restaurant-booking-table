@@ -26,7 +26,11 @@ const readMenuInput = (
   ] as const) {
     const value = body[key];
     if (value === undefined && !isNew) continue;
-    if (typeof value !== "string" || !value.trim() || value.trim().length > max) {
+    if (
+      typeof value !== "string" ||
+      !value.trim() ||
+      value.trim().length > max
+    ) {
       return { error: `${label} is required (up to ${max} characters)` };
     }
     data[key] = value.trim();
