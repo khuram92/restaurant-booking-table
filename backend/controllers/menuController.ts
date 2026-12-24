@@ -78,32 +78,32 @@ const findMyRestaurant = (req: AuthRequest) =>
   Restaurant.findOne({ owner: req.userId }).select("_id");
 
 // Public: customers see available items, the owner sees every item
-// export const getMenu = async (req: AuthRequest, res: Response) => {
-//   try {
-//     const restaurantId = getParam(req.params.restaurantId);
-//     if (!mongoose.isValidObjectId(restaurantId)) {
-//       return res.status(400).json({ message: "Invalid restaurant id" });
-//     }
+export const getMenu = async (req: AuthRequest, res: Response) => {
+  try {
+    const restaurantId = getParam(req.params.restaurantId);
+    if (!mongoose.isValidObjectId(restaurantId)) {
+      return res.status(400).json({ message: "Invalid restaurant id" });
+    }
 
-//     const restaurant =
-//       await Restaurant.findById(restaurantId).select("owner isActive");
-//     const isOwner =
-//       !!req.userId && restaurant?.owner?.toString() === req.userId;
-//     if (!restaurant || (restaurant.isActive === false && !isOwner)) {
-//       return res.status(404).json({ message: "Restaurant not found" });
-//     }
+    const restaurant =
+      await Restaurant.findById(restaurantId).select("owner isActive");
+    const isOwner =
+      !!req.userId && restaurant?.owner?.toString() === req.userId;
+    if (!restaurant || (restaurant.isActive === false && !isOwner)) {
+      return res.status(404).json({ message: "Restaurant not found" });
+    }
 
-//     const items = await MenuItem.find({
-//       restaurant: restaurant._id,
-//       ...(isOwner ? {} : { isAvailable: true }),
-//     }).sort({ category: 1, name: 1 });
+    const items = await MenuItem.find({
+      restaurant: restaurant._id,
+      ...(isOwner ? {} : { isAvailable: true }),
+    }).sort({ category: 1, name: 1 });
 
-//     return res.status(200).json({ items });
-//   } catch (error) {
-//     console.error("Get menu error:", error);
-//     return res.status(500).json({ message: "Something went wrong" });
-//   }
-// };
+    return res.status(200).json({ items });
+  } catch (error) {
+    console.error("Get menu error:", error);
+    return res.status(500).json({ message: "Something went wrong" });
+  }
+};
 
 // export const createMenuItem = async (req: AuthRequest, res: Response) => {
 //   try {
