@@ -9,14 +9,19 @@ type Tab = { name: string; icon: IconName; route: Href };
 
 const DEFAULT_TABS: Tab[] = [
   {
-    name: "My Bookings",
+    name: "Bookings",
     icon: "calendar-month",
     route: "/restaurant/restaurantDashboard",
   },
   {
-    name: "My Restaurant",
+    name: "Restaurant",
     icon: "silverware-fork-knife",
     route: "/restaurant/restaurantProfile",
+  },
+  {
+    name: "Menu",
+    icon: "book-open-variant",
+    route: "/restaurant/restaurantMenu",
   },
   {
     name: "Profile",

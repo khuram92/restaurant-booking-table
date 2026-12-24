@@ -77,7 +77,7 @@ export default function ImageUploader({
         {images.map((url, index) => (
           <View key={url} className="mb-3 mr-3">
             <Image source={{ uri: url }} className="h-24 w-24 rounded-xl" />
-            {type === "restaurants" && index === 0 && (
+            {type === "restaurants" && maxImages > 1 && index === 0 && (
               <Text className="absolute bottom-1 left-1 rounded bg-blue-700 px-1 text-[10px] font-bold text-white">
                 Cover
               </Text>
