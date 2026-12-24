@@ -82,11 +82,11 @@ export const restaurantToForm = (r: Restaurant): RestaurantFormValues => ({
   availableSeats: r.availableSeats ? String(r.availableSeats) : "",
   seatingTypes: r.seatingTypes ?? [],
   floorNumbers: r.floorNumbers ?? [],
-  images: getRestaurantImageUrls(r.images), 
+  images: getRestaurantImageUrls(r.images),
   location:
-  r.latitude !== undefined && r.longitude !== undefined
-    ? { latitude: r.latitude, longitude: r.longitude }
-    : null,
+    r.latitude !== undefined && r.longitude !== undefined
+      ? { latitude: r.latitude, longitude: r.longitude }
+      : null,
 });
 
 // The form values -> what the API expects

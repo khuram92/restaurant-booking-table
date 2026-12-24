@@ -97,7 +97,9 @@ export default function RestaurantMenu() {
   const [refreshing, setRefreshing] = useState(false);
 
   // undefined = form closed, null = adding, an item = editing it
-  const [editing, setEditing] = useState<MenuItem | null | undefined>(undefined);
+  const [editing, setEditing] = useState<MenuItem | null | undefined>(
+    undefined,
+  );
 
   const load = useCallback(async () => {
     try {

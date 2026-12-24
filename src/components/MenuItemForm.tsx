@@ -10,11 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
-import {
-  createMenuItem,
-  updateMenuItem,
-  type MenuItem,
-} from "../api/menuApi";
+import { createMenuItem, updateMenuItem, type MenuItem } from "../api/menuApi";
 import { uniqueNames } from "../utils/validation";
 import ImageUploader from "./ImageUploader";
 import { Field } from "./RestaurantForm";
@@ -70,7 +66,9 @@ export default function MenuItemForm({
     try {
       setSaving(true);
       onSaved(
-        item ? await updateMenuItem(item._id, input) : await createMenuItem(input),
+        item
+          ? await updateMenuItem(item._id, input)
+          : await createMenuItem(input),
       );
     } catch (error) {
       Alert.alert(
@@ -143,7 +141,9 @@ export default function MenuItemForm({
             style={{ minHeight: 90 }}
           />
 
-          <Text className="mb-1 text-sm font-semibold text-gray-900">Photo</Text>
+          <Text className="mb-1 text-sm font-semibold text-gray-900">
+            Photo
+          </Text>
           <ImageUploader
             images={images}
             onChange={setImages}
