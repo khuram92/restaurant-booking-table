@@ -135,38 +135,38 @@ export const createMenuItem = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// export const updateMenuItem = async (req: AuthRequest, res: Response) => {
-//   try {
-//     const id = getParam(req.params.id);
-//     if (!mongoose.isValidObjectId(id)) {
-//       return res.status(400).json({ message: "Invalid item id" });
-//     }
+export const updateMenuItem = async (req: AuthRequest, res: Response) => {
+  try {
+    const id = getParam(req.params.id);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid item id" });
+    }
 
-//     const input = readMenuInput(req.body ?? {}, false);
-//     if ("error" in input) {
-//       return res.status(400).json({ message: input.error });
-//     }
-//     if (Object.keys(input.data).length === 0) {
-//       return res.status(400).json({ message: "Nothing to update" });
-//     }
+    const input = readMenuInput(req.body ?? {}, false);
+    if ("error" in input) {
+      return res.status(400).json({ message: input.error });
+    }
+    if (Object.keys(input.data).length === 0) {
+      return res.status(400).json({ message: "Nothing to update" });
+    }
 
-//     // Only finds the item if it's on the caller's own menu
-//     const restaurant = await findMyRestaurant(req);
-//     const item =
-//       restaurant &&
-//       (await MenuItem.findOne({ _id: id, restaurant: restaurant._id }));
-//     if (!item) {
-//       return res.status(404).json({ message: "Item not found" });
-//     }
+    // Only finds the item if it's on the caller's own menu
+    const restaurant = await findMyRestaurant(req);
+    const item =
+      restaurant &&
+      (await MenuItem.findOne({ _id: id, restaurant: restaurant._id }));
+    if (!item) {
+      return res.status(404).json({ message: "Item not found" });
+    }
 
-//     item.set(input.data);
-//     await item.save();
-//     return res.status(200).json({ message: "Item updated", item });
-//   } catch (error) {
-//     console.error("Update menu item error:", error);
-//     return res.status(500).json({ message: "Something went wrong" });
-//   }
-// };
+    item.set(input.data);
+    await item.save();
+    return res.status(200).json({ message: "Item updated", item });
+  } catch (error) {
+    console.error("Update menu item error:", error);
+    return res.status(500).json({ message: "Something went wrong" });
+  }
+};
 
 // export const deleteMenuItem = async (req: AuthRequest, res: Response) => {
 //   try {
