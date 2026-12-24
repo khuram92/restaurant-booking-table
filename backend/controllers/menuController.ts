@@ -168,25 +168,25 @@ export const updateMenuItem = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// export const deleteMenuItem = async (req: AuthRequest, res: Response) => {
-//   try {
-//     const id = getParam(req.params.id);
-//     if (!mongoose.isValidObjectId(id)) {
-//       return res.status(400).json({ message: "Invalid item id" });
-//     }
+export const deleteMenuItem = async (req: AuthRequest, res: Response) => {
+  try {
+    const id = getParam(req.params.id);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid item id" });
+    }
 
-//     const restaurant = await findMyRestaurant(req);
-//     const item =
-//       restaurant &&
-//       (await MenuItem.findOne({ _id: id, restaurant: restaurant._id }));
-//     if (!item) {
-//       return res.status(404).json({ message: "Item not found" });
-//     }
+    const restaurant = await findMyRestaurant(req);
+    const item =
+      restaurant &&
+      (await MenuItem.findOne({ _id: id, restaurant: restaurant._id }));
+    if (!item) {
+      return res.status(404).json({ message: "Item not found" });
+    }
 
-//     await item.deleteOne();
-//     return res.status(200).json({ message: "Item deleted" });
-//   } catch (error) {
-//     console.error("Delete menu item error:", error);
-//     return res.status(500).json({ message: "Something went wrong" });
-//   }
-// };
+    await item.deleteOne();
+    return res.status(200).json({ message: "Item deleted" });
+  } catch (error) {
+    console.error("Delete menu item error:", error);
+    return res.status(500).json({ message: "Something went wrong" });
+  }
+};
