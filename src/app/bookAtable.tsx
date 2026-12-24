@@ -1,7 +1,8 @@
+import MenuList from "@/components/MenuList";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -20,13 +21,13 @@ import {
   toggleFavorite,
   type FavoriteRestaurant,
 } from "../api/favoritesApi";
+import { getMenu, type MenuItem } from "../api/menuApi";
 import {
   getRestaurantById,
   resolveImageUrl,
   Restaurant,
 } from "../api/restaurantApi";
 import { getRestaurantReviews, type PublicReview } from "../api/reviewApi";
-
 const TABS = ["Overview", "Menu", "Reviews"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -51,7 +52,8 @@ export default function BookATable() {
   const [isAboutExpanded, setIsAboutExpanded] = useState(false);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [loadingReviews, setLoadingReviews] = useState(true);
-
+  const [menu, setMenu] = useState<MenuItem[] | null>(null); // null = not loaded
+  const [menuError, setMenuError] = useState(false);
   useEffect(() => {
     const fetchRestaurantDetails = async () => {
       try {
@@ -98,6 +100,21 @@ export default function BookATable() {
         .finally(() => setLoadingReviews(false));
     }
   }, [restaurant]);
+  const loadMenu = useCallback(async () => {
+    if (!id) return;
+    try {
+      setMenuError(false);
+      const items = await getMenu(id);
+      setMenu(items.filter((item) => item.isAvailable));
+    } catch (err) {
+      console.log("Failed to load menu:", err);
+      setMenuError(true);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void loadMenu();
+  }, [loadMenu]);
 
   const handleToggleFavorite = async () => {
     if (!id) return;
@@ -437,10 +454,26 @@ export default function BookATable() {
               </View>
             </>
           ) : activeTab === "Menu" ? (
-            <View className="flex items-center mt-6">
-              <Text className="text-black font-semibold">
-                No Menu Available
-              </Text>
+            <View className="mt-6">
+              {menuError ? (
+                <Pressable
+                  onPress={() => void loadMenu()}
+                  accessibilityRole="button"
+                  className="items-center py-6">
+                  <Text className="text-black">Could not load the menu.</Text>
+                  <Text className="mt-1 font-semibold text-[#143d7b]">
+                    Tap to try again
+                  </Text>
+                </Pressable>
+              ) : !menu ? (
+                <ActivityIndicator color="#143d7b" />
+              ) : menu.length === 0 ? (
+                <Text className="text-center font-semibold text-black">
+                  This restaurant hasn't added a menu yet.
+                </Text>
+              ) : (
+                <MenuList items={menu} />
+              )}
             </View>
           ) : (
             <View className="mt-6">
