@@ -7,6 +7,7 @@ import Restaurant from "../models/Restaurant.js";
 import Review from "../models/Review.js";
 import User from "../models/User.js";
 import { recalculateRestaurantRating } from "./ratings.js";
+import MenuItem from "../models/MenuItem.js";
 
 const toId = (id: unknown) => new mongoose.Types.ObjectId(String(id));
 
@@ -24,6 +25,7 @@ export const deleteRestaurantCascade = async (restaurantId: unknown) => {
       : Promise.resolve(),
     Booking.deleteMany({ restaurant: id }),
     Review.deleteMany({ restaurant: id }),
+    MenuItem.deleteMany({ restaurant: id }),
     User.updateMany({ favorites: id }, { $pull: { favorites: id } }),
   ]);
 
