@@ -105,35 +105,35 @@ export const getMenu = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// export const createMenuItem = async (req: AuthRequest, res: Response) => {
-//   try {
-//     const input = readMenuInput(req.body ?? {}, true);
-//     if ("error" in input) {
-//       return res.status(400).json({ message: input.error });
-//     }
+export const createMenuItem = async (req: AuthRequest, res: Response) => {
+  try {
+    const input = readMenuInput(req.body ?? {}, true);
+    if ("error" in input) {
+      return res.status(400).json({ message: input.error });
+    }
 
-//     const restaurant = await findMyRestaurant(req);
-//     if (!restaurant) {
-//       return res.status(404).json({ message: "Create your restaurant first" });
-//     }
+    const restaurant = await findMyRestaurant(req);
+    if (!restaurant) {
+      return res.status(404).json({ message: "Create your restaurant first" });
+    }
 
-//     const count = await MenuItem.countDocuments({ restaurant: restaurant._id });
-//     if (count >= MAX_ITEMS) {
-//       return res
-//         .status(400)
-//         .json({ message: `A menu can have up to ${MAX_ITEMS} items` });
-//     }
+    const count = await MenuItem.countDocuments({ restaurant: restaurant._id });
+    if (count >= MAX_ITEMS) {
+      return res
+        .status(400)
+        .json({ message: `A menu can have up to ${MAX_ITEMS} items` });
+    }
 
-//     const item = await MenuItem.create({
-//       ...input.data,
-//       restaurant: restaurant._id,
-//     });
-//     return res.status(201).json({ message: "Item added", item });
-//   } catch (error) {
-//     console.error("Create menu item error:", error);
-//     return res.status(500).json({ message: "Something went wrong" });
-//   }
-// };
+    const item = await MenuItem.create({
+      ...input.data,
+      restaurant: restaurant._id,
+    });
+    return res.status(201).json({ message: "Item added", item });
+  } catch (error) {
+    console.error("Create menu item error:", error);
+    return res.status(500).json({ message: "Something went wrong" });
+  }
+};
 
 // export const updateMenuItem = async (req: AuthRequest, res: Response) => {
 //   try {
