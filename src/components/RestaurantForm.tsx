@@ -21,6 +21,7 @@ import {
 } from "../api/restaurantApi";
 import type { Coordinates } from "../utils/location";
 import { parseTimeToMinutes } from "../utils/validation";
+import ClosedDays from "./ClosedDays";
 import ImageUploader from "./ImageUploader";
 import LocationPicker from "./LocationPicker";
 
@@ -44,6 +45,8 @@ export type RestaurantFormValues = {
   phone: string;
   openingTime: string;
   closingTime: string;
+  closedWeekdays: number[];
+  closedDates: string[];
   availableSeats: string;
   seatingTypes: string[];
   floorNumbers: string[];
@@ -61,6 +64,8 @@ export const emptyRestaurantForm: RestaurantFormValues = {
   phone: "",
   openingTime: "",
   closingTime: "",
+  closedWeekdays: [],
+  closedDates: [],
   availableSeats: "",
   seatingTypes: [],
   floorNumbers: [],
@@ -79,6 +84,8 @@ export const restaurantToForm = (r: Restaurant): RestaurantFormValues => ({
   phone: r.phone ?? "",
   openingTime: r.openingTime ?? "",
   closingTime: r.closingTime ?? "",
+  closedWeekdays: r.closedWeekdays ?? [],
+  closedDates: r.closedDates ?? [],
   availableSeats: r.availableSeats ? String(r.availableSeats) : "",
   seatingTypes: r.seatingTypes ?? [],
   floorNumbers: r.floorNumbers ?? [],
@@ -102,6 +109,8 @@ const formToPayload = (v: RestaurantFormValues): NewRestaurant => ({
   address: v.address.trim(),
   phone: v.phone.trim(),
   description: v.description.trim(),
+  closedWeekdays: v.closedWeekdays,
+  closedDates: v.closedDates,
   images: v.images
     .map((u) => resolveImageUrl(u))
     .filter((u): u is string => !!u),
@@ -424,6 +433,13 @@ const RestaurantForm = ({
             onChange={set("closingTime")}
           />
         </View>
+
+        <ClosedDays
+          weekdays={values.closedWeekdays}
+          dates={values.closedDates}
+          onChangeWeekdays={set("closedWeekdays")}
+          onChangeDates={set("closedDates")}
+        />
 
         <Section title="Seating" />
         <Field

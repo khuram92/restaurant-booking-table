@@ -17,6 +17,7 @@ import {
 } from "react-native";
 import { createRestaurant, resolveImageUrl } from "../../api/restaurantApi";
 import type { Coordinates } from "../../utils/location";
+import ClosedDays from "@/components/ClosedDays";
 
 const SEATING_OPTIONS = ["Indoor", "Outdoor", "Smoking"];
 const FLOOR_SUGGESTIONS = [
@@ -44,6 +45,8 @@ export default function CreateRestaurant() {
   const [seatingTypes, setSeatingTypes] = useState<string[]>([]);
   const [floors, setFloors] = useState<string[]>([]);
   const [images, setImages] = useState<string[]>([]);
+  const [closedWeekdays, setClosedWeekdays] = useState<number[]>([]);
+  const [closedDates, setClosedDates] = useState<string[]>([]);
   const [location, setLocation] = useState<Coordinates | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
@@ -122,6 +125,8 @@ export default function CreateRestaurant() {
           .filter((u): u is string => !!u),
         openingTime: form.openingTime,
         closingTime: form.closingTime,
+        closedWeekdays,
+        closedDates,
         floorNumbers: floors,
         availableSeats: Number(form.availableSeats),
         seatingTypes,
@@ -362,7 +367,12 @@ export default function CreateRestaurant() {
             )}
           </View>
         </View>
-
+        <ClosedDays
+          weekdays={closedWeekdays}
+          dates={closedDates}
+          onChangeWeekdays={setClosedWeekdays}
+          onChangeDates={setClosedDates}
+        />
         <Text className="mb-3 mt-6 text-xl font-bold text-blue-700">
           Seating
         </Text>
