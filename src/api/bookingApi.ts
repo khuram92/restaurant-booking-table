@@ -28,6 +28,8 @@ export type Booking = {
   floor?: string;
   seatingType: string;
   request?: string;
+  items?: { menuItem: string; name: string; price: number; quantity: number }[];
+  foodTotal?: number;
   status: "pending" | "confirmed" | "rejected" | "completed" | "cancelled";
   createdAt: string;
 };
@@ -67,6 +69,8 @@ export const createBooking = async (bookingData: {
   floor: string;
   seatingType: string;
   request?: string;
+  items?: { menuItemId: string; quantity: number }[];
+  foodTotal?: number;
 }) => {
   const headers = await getAuthHeaders();
 
@@ -103,10 +107,13 @@ export const getBooking = async (bookingId: string): Promise<Booking> => {
 export const cancelBooking = async (bookingId: string) => {
   const headers = await getAuthHeaders();
 
-  const response = await fetchWithTimeout(`${API_URL}/bookings/${bookingId}/cancel`, {
-    method: "PATCH",
-    headers,
-  });
+  const response = await fetchWithTimeout(
+    `${API_URL}/bookings/${bookingId}/cancel`,
+    {
+      method: "PATCH",
+      headers,
+    },
+  );
 
   return parseResponse(response, "Could not cancel booking");
 };
@@ -118,9 +125,12 @@ export const getRestaurantBookings = async (
   const headers = await getAuthHeaders();
   const query = status ? `?status=${status}` : "";
 
-  const response = await fetchWithTimeout(`${API_URL}/bookings/restaurant${query}`, {
-    headers,
-  });
+  const response = await fetchWithTimeout(
+    `${API_URL}/bookings/restaurant${query}`,
+    {
+      headers,
+    },
+  );
 
   const data = await parseResponse(response, "Could not load bookings");
   return data.bookings;
@@ -133,11 +143,14 @@ export const updateBookingStatus = async (
 ): Promise<Booking> => {
   const headers = await getAuthHeaders();
 
-  const response = await fetchWithTimeout(`${API_URL}/bookings/${bookingId}/status`, {
-    method: "PATCH",
-    headers,
-    body: JSON.stringify({ status }),
-  });
+  const response = await fetchWithTimeout(
+    `${API_URL}/bookings/${bookingId}/status`,
+    {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ status }),
+    },
+  );
 
   const data = await parseResponse(response, "Could not update booking");
   return data.booking;
