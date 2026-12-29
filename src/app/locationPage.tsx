@@ -4,10 +4,10 @@ import {
   type Restaurant,
 } from "@/api/restaurantApi";
 import NavigationBar from "@/components/navigationBar";
+import { getClosedReason, isRestaurantOpen } from "@/utils/closedDays";
 import { distanceKm, withDistance } from "@/utils/distance";
 import type { Coordinates } from "@/utils/location";
 import { useMyLocation } from "@/utils/useMyLocation";
-import { isOpenNow } from "@/utils/validation";
 import { Ionicons } from "@expo/vector-icons";
 import {
   Camera,
@@ -99,10 +99,7 @@ const Chip = ({
 
 /** The label on the map: the rating, or the name when it's selected. */
 const Pin = ({ place, active }: { place: Place; active: boolean }) => (
-  <View
-    accessible
-    accessibilityLabel={place.name}
-    className="items-center">
+  <View accessible accessibilityLabel={place.name} className="items-center">
     <View
       className={`flex-row items-center rounded-full border-2 border-white px-3 py-1.5 ${
         active ? "bg-red-600" : "bg-[#143d7b]"
@@ -132,12 +129,14 @@ const Pin = ({ place, active }: { place: Place; active: boolean }) => (
 
 const PlaceCard = ({ place, width }: { place: Place; width: number }) => {
   const image = resolveImageUrl(place.images?.[0]);
-  const open = isOpenNow(place.openingTime, place.closingTime);
+  const open = isRestaurantOpen(place);
 
   const openDirections = () =>
     Linking.openURL(
       `https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`,
-    ).catch(() => Alert.alert("Could not open directions", "Please try again."));
+    ).catch(() =>
+      Alert.alert("Could not open directions", "Please try again."),
+    );
 
   return (
     <Pressable
@@ -190,7 +189,9 @@ const PlaceCard = ({ place, width }: { place: Place; width: number }) => {
               }`}>
               {open
                 ? `Open until ${place.closingTime}`
-                : `Closed, opens ${place.openingTime}`}
+                : getClosedReason(new Date(), place)
+                  ? "Closed today"
+                  : `Closed, opens ${place.openingTime}`}
             </Text>
           )}
         </View>
@@ -286,7 +287,7 @@ export default function LocationPage() {
           `${r.name} ${r.cuisines ?? ""} ${r.city ?? ""}`
             .toLowerCase()
             .includes(query) &&
-          (!openOnly || isOpenNow(r.openingTime, r.closingTime) === true) &&
+          (!openOnly || isRestaurantOpen(r) === true) &&
           (!topRated || (r.rating || 0) >= 4),
       ),
       myLocation,
