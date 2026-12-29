@@ -1,3 +1,4 @@
+import NotificationBell from "@/components/NotificationBell";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, router, useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -13,7 +14,6 @@ import {
 } from "react-native";
 import { getFavorites, toggleFavorite } from "../api/favoritesApi"; // Update path if needed
 import { resolveImageUrl } from "../api/restaurantApi";
-import NotificationBell from "@/components/NotificationBell";
 
 type FavoriteRestaurant = {
   _id: string;

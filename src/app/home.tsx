@@ -2,6 +2,9 @@ import {
   fetchFeaturedRestaurants,
   getEveryRestaurant,
 } from "@/api/restaurantApi";
+import NavigationBar from "@/components/navigationBar";
+import NotificationBell from "@/components/NotificationBell";
+import { NEARBY_KM, withDistance } from "@/utils/distance";
 import { useMyLocation } from "@/utils/useMyLocation";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Link, router, useFocusEffect } from "expo-router";
@@ -20,9 +23,6 @@ import { ActivityIndicator, Searchbar } from "react-native-paper";
 import { getMe } from "../api/authApi";
 import { getFavorites, toggleFavorite } from "../api/favoritesApi";
 import { resolveImageUrl } from "../api/restaurantApi";
-import NavigationBar from "@/components/navigationBar";
-import NotificationBell from "@/components/NotificationBell";
-import { NEARBY_KM, withDistance } from "@/utils/distance";
 
 type Category = {
   label: string;
@@ -346,18 +346,18 @@ export default function Home() {
   };
 
   const filteredRestaurants = restaurants.filter((r) => {
-  const matchesSearch =
-    r.name.toLowerCase().includes(search.toLowerCase()) ||
-    r.cuisines?.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch =
+      r.name.toLowerCase().includes(search.toLowerCase()) ||
+      r.cuisines?.toLowerCase().includes(search.toLowerCase());
 
-  return matchesSearch;
-});
+    return matchesSearch;
+  });
 
-const visibleRestaurants = withDistance(
-  filteredRestaurants,
-  myLocation,
-  activeTab === "Nearby",
-);
+  const visibleRestaurants = withDistance(
+    filteredRestaurants,
+    myLocation,
+    activeTab === "Nearby",
+  );
 
   if (loading) {
     return (
@@ -481,9 +481,7 @@ const visibleRestaurants = withDistance(
 
               {/* Nearby Section Header */}
               <View className="flex my-2 mb-4">
-                <Text className="font-bold text-black text-xl">
-                  Restaurant
-                </Text>
+                <Text className="font-bold text-black text-xl">Restaurant</Text>
                 <View className="flex-row justify-between my-4">
                   <View className="flex-row rounded-full bg-gray-100">
                     <Pressable
@@ -545,8 +543,8 @@ const visibleRestaurants = withDistance(
               </Text>
               <Text className="mt-1 text-center text-sm text-gray-900">
                 {activeTab === "Nearby"
-  ? `Nothing within ${NEARBY_KM} km. Tap All to see every restaurant.`
-  : "Try searching for a different name or category."}
+                  ? `Nothing within ${NEARBY_KM} km. Tap All to see every restaurant.`
+                  : "Try searching for a different name or category."}
               </Text>
             </View>
           }

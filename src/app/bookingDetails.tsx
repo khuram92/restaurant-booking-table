@@ -1,3 +1,4 @@
+import { ReviewModal } from "@/components/ReviewModal";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -14,7 +15,6 @@ import { cancelBooking, getMyBookings, type Booking } from "../api/bookingApi";
 import { getRestaurantById, type Restaurant } from "../api/restaurantApi";
 import { getMyReviews, type Review } from "../api/reviewApi";
 import { getBookingCode } from "../utils/booking";
-import { ReviewModal } from "@/components/ReviewModal";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 

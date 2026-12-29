@@ -1,21 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { Picker } from "@react-native-picker/picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, router } from "expo-router";
-import { Picker } from "@react-native-picker/picker";
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { signupUser } from "../api/authApi";
+import { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Image,
+  Platform,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
-  ActivityIndicator,
-  ScrollView,
-  Platform,
 } from "react-native";
-import { useState } from "react";
+import { signupUser } from "../api/authApi";
 
 type Role = "customer" | "restaurant" | "admin";
 

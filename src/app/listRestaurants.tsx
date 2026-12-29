@@ -17,13 +17,13 @@ import {
   View,
 } from "react-native";
 
+import NavigationBar from "@/components/navigationBar";
+import NotificationBell from "@/components/NotificationBell";
+import { NEARBY_KM, withDistance } from "@/utils/distance";
+import { useMyLocation } from "@/utils/useMyLocation";
 import { Searchbar } from "react-native-paper";
 import { getFavorites, toggleFavorite } from "../api/favoritesApi";
 import { resolveImageUrl } from "../api/restaurantApi";
-import NavigationBar from "@/components/navigationBar";
-import NotificationBell from "@/components/NotificationBell";
-import { useMyLocation } from "@/utils/useMyLocation";
-import { NEARBY_KM, withDistance } from "@/utils/distance";
 type Restaurant = {
   _id: string;
   name: string;
@@ -293,7 +293,6 @@ export default function ListRestaurants() {
 
   const cities = ["All", ...uniqueNames(restaurants.map((r) => r.city))];
 
- 
   const activeFilters =
     (selectedCity !== "All" ? 1 : 0) +
     (minRating > 0 ? 1 : 0) +
@@ -388,7 +387,7 @@ export default function ListRestaurants() {
                 className={`font-semibold ${
                   activeTab === "Nearby" ? "text-white" : "text-[#143d7b]"
                 }`}>
-               {locating ? "Finding you..." : "Nearby"}
+                {locating ? "Finding you..." : "Nearby"}
               </Text>
             </Pressable>
             <Pressable

@@ -1,16 +1,14 @@
-import { View, Text } from 'react-native'
-import React from 'react'
-import NavigationBar from '@/components/navigationBar'
+import NavigationBar from "@/components/navigationBar";
+import { Text, View } from "react-native";
 
 const LocationPage = () => {
   return (
-    <View className='flex-1 justify-between bg-white'>
-    
-          <Text>Location Coming Soon</Text>
-    
-          <NavigationBar />
-        </View>
-  )
-}
+    <View className="flex-1 justify-between bg-white">
+      <Text>Location Coming Soon</Text>
 
-export default LocationPage
+      <NavigationBar />
+    </View>
+  );
+};
+
+export default LocationPage;
