@@ -1,5 +1,12 @@
 import mongoose, { Document, Model, Schema } from "mongoose";
 
+// A dish as it was when it was ordered, so later menu changes don't affect it
+export interface IOrderItem {
+  menuItem: mongoose.Types.ObjectId;
+  name: string;
+  price: number;
+  quantity: number;
+}
 export interface IBooking extends Document {
   customer: mongoose.Types.ObjectId;
   restaurant: mongoose.Types.ObjectId;
@@ -9,9 +16,20 @@ export interface IBooking extends Document {
   seatingType: string;
   request?: string;
   floor: string;
+  items: IOrderItem[];
+  foodTotal: number;
 
   status: "pending" | "confirmed" | "rejected" | "completed" | "cancelled";
 }
+const orderItemSchema = new Schema<IOrderItem>(
+  {
+    menuItem: { type: Schema.Types.ObjectId, ref: "MenuItem", required: true },
+    name: { type: String, required: true },
+    price: { type: Number, required: true, min: 0 },
+    quantity: { type: Number, required: true, min: 1 },
+  },
+  { _id: false },
+);
 
 const bookingSchema = new Schema<IBooking>(
   {
@@ -31,7 +49,8 @@ const bookingSchema = new Schema<IBooking>(
     seatingType: { type: String, required: true },
     request: { type: String, maxlength: 1000 },
     floor: { type: String }, // enforced in createBooking; older bookings may lack it
-
+    items: { type: [orderItemSchema], default: [] }, // food ordered in advance
+    foodTotal: { type: Number, default: 0, min: 0 },
     status: {
       type: String,
       enum: ["pending", "confirmed", "rejected", "completed", "cancelled"],
