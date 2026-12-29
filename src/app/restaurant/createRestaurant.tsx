@@ -1,3 +1,5 @@
+import ImageUploader from "@/components/ImageUploader";
+import LocationPicker from "@/components/LocationPicker";
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
@@ -15,8 +17,6 @@ import {
 } from "react-native";
 import { createRestaurant, resolveImageUrl } from "../../api/restaurantApi";
 import type { Coordinates } from "../../utils/location";
-import ImageUploader from "@/components/ImageUploader";
-import LocationPicker from "@/components/LocationPicker";
 
 const SEATING_OPTIONS = ["Indoor", "Outdoor", "Smoking"];
 const FLOOR_SUGGESTIONS = [
@@ -301,12 +301,11 @@ export default function CreateRestaurant() {
                 value={new Date()}
                 mode="time"
                 is24Hour={false}
-                onChange={(event, date) => {
+                onValueChange={(_event, date) => {
                   if (Platform.OS !== "ios") setShowOpeningPicker(false);
-                  if (event.type !== "dismissed" && date) {
-                    set("openingTime")(formatTime(date));
-                  }
+                  set("openingTime")(formatTime(date));
                 }}
+                onDismiss={() => setShowOpeningPicker(false)}
               />
             )}
 
@@ -346,12 +345,11 @@ export default function CreateRestaurant() {
                 value={new Date()}
                 mode="time"
                 is24Hour={false}
-                onChange={(event, date) => {
+                onValueChange={(_event, date) => {
                   if (Platform.OS !== "ios") setShowClosingPicker(false);
-                  if (event.type !== "dismissed" && date) {
-                    set("closingTime")(formatTime(date));
-                  }
+                  set("closingTime")(formatTime(date));
                 }}
+                onDismiss={() => setShowClosingPicker(false)}
               />
             )}
 

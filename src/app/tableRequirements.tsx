@@ -1,8 +1,6 @@
 import NotificationBell from "@/components/NotificationBell";
 import { Ionicons } from "@expo/vector-icons";
-import DateTimePicker, {
-  DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useMemo, useState } from "react";
@@ -211,11 +209,6 @@ const TableRequirements = () => {
       router.replace({ pathname: "/bookAtable", params: { id: restaurantId } });
   };
 
-  const onChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
-    setShowPicker(Platform.OS === "ios");
-    if (selectedDate) setDate(selectedDate);
-  };
-
   const handleContinue = () => {
     if (!selectedTime) {
       Alert.alert("Select a time", "Please choose a time first.");
@@ -362,7 +355,11 @@ const TableRequirements = () => {
               value={date}
               mode="date"
               minimumDate={new Date()}
-              onChange={onChange}
+              onValueChange={(_event, picked) => {
+                setShowPicker(Platform.OS === "ios");
+                setDate(picked);
+              }}
+              onDismiss={() => setShowPicker(false)}
             />
           )}
         </View>

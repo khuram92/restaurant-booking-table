@@ -52,18 +52,6 @@ export default function SignUp() {
       ).padStart(2, "0")}/${dob.getFullYear()}`
     : "";
 
-  const onDateChange = (event: any, selectedDate?: Date) => {
-    const currentDate = selectedDate || dob;
-
-    if (Platform.OS === "android") {
-      setShowDatePicker(false);
-    }
-
-    if (event.type === "set" && currentDate) {
-      setDob(currentDate);
-    }
-  };
-
   const handleSignup = async () => {
     const newErrors: Errors = {};
 
@@ -227,7 +215,11 @@ export default function SignUp() {
                 mode="date"
                 display={Platform.OS === "ios" ? "spinner" : "default"}
                 maximumDate={new Date()}
-                onChange={onDateChange}
+                onValueChange={(_event, picked) => {
+                  if (Platform.OS === "android") setShowDatePicker(false);
+                  setDob(picked);
+                }}
+                onDismiss={() => setShowDatePicker(false)}
               />
             )}
 

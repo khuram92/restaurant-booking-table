@@ -197,10 +197,11 @@ export const TimeField = ({
           value={pickerValue}
           mode="time"
           is24Hour={false}
-          onChange={(event, date) => {
+          onValueChange={(_event, date) => {
             if (Platform.OS !== "ios") setShow(false);
-            if (event.type !== "dismissed" && date) onChange(formatTime(date));
+            onChange(formatTime(date));
           }}
+          onDismiss={() => setShow(false)}
         />
       )}
       {show && Platform.OS === "ios" && (
