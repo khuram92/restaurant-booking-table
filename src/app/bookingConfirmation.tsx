@@ -1,15 +1,18 @@
 import { createBooking } from "@/api/bookingApi";
+import { formatPrice, getMenu, type MenuItem } from "@/api/menuApi";
 import {
   getRestaurantById,
   resolveImageUrl,
   type Restaurant,
 } from "@/api/restaurantApi";
+import NotificationBell from "@/components/NotificationBell";
+import { getOrder, parseFood } from "@/utils/foodOrder";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { ActivityIndicator, Button, Checkbox } from "react-native-paper";
-import NotificationBell from "@/components/NotificationBell";
+
 const BookingConfirmation = () => {
   const {
     restaurantId,
@@ -20,6 +23,7 @@ const BookingConfirmation = () => {
     seatingType,
     request,
     floor,
+    food,
   } = useLocalSearchParams<{
     restaurantId: string;
     restaurantName: string;
@@ -29,9 +33,16 @@ const BookingConfirmation = () => {
     seatingType: string;
     request: string;
     floor: string;
+    food?: string;
   }>();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [restaurantLoading, setRestaurantLoading] = useState(true);
+  const [menu, setMenu] = useState<MenuItem[]>([]);
+
+  const quantities = parseFood(food);
+  const order = getOrder(menu, quantities);
+  const wanted = Object.values(quantities).filter((q) => q > 0).length;
+  const hasFood = wanted > 0;
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -40,7 +51,11 @@ const BookingConfirmation = () => {
     const loadRestaurant = async () => {
       try {
         if (!restaurantId) return;
-        const data = await getRestaurantById(restaurantId);
+        const [data, dishes] = await Promise.all([
+          getRestaurantById(restaurantId),
+          hasFood ? getMenu(restaurantId) : Promise.resolve([]),
+        ]);
+        setMenu(dishes);
         setRestaurant(data);
       } catch (error) {
         console.error("Error loading restaurant:", error);
@@ -50,7 +65,7 @@ const BookingConfirmation = () => {
     };
 
     loadRestaurant();
-  }, [restaurantId]);
+  }, [restaurantId, hasFood]);
 
   const selectedDate = date ? new Date(date) : null;
   const formattedDate = selectedDate
@@ -97,11 +112,16 @@ const BookingConfirmation = () => {
         seatingType,
         floor,
         request: request || undefined,
+        items: order.lines.map((l) => ({
+          menuItemId: l.item._id,
+          quantity: l.quantity,
+        })),
+        foodTotal: order.total,
       });
 
       Alert.alert(
         "Request Sent",
-"Your booking request has been sent. We'll notify you when the restaurant responds.",
+        "Your booking request has been sent. We'll notify you when the restaurant responds.",
         [
           {
             text: "OK",
@@ -118,6 +138,11 @@ const BookingConfirmation = () => {
         "Booking Failed",
         error instanceof Error ? error.message : "Something went wrong.",
       );
+      // A price or dish may have changed, so show the latest menu
+      if (hasFood)
+        getMenu(restaurantId)
+          .then(setMenu)
+          .catch(() => {});
     } finally {
       setLoading(false);
     }
@@ -166,7 +191,10 @@ const BookingConfirmation = () => {
           containerClassName="h-11 w-11 items-center justify-center rounded-full bg-[#143d7b]"
         />
       </View>
-      <View className="flex  px-2">
+      <ScrollView
+        className="flex-1 px-2"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 32 }}>
         <View className="bg-gray-100 px-4 py-4  rounded-lg">
           <View className="flex-row ">
             {imageUrl ? (
@@ -273,6 +301,7 @@ const BookingConfirmation = () => {
             </View>
           </View>
           <ScrollView
+            nestedScrollEnabled
             showsVerticalScrollIndicator={false}
             className="mt-4  border border-[#143d7b] rounded-lg"
             style={{ height: 50 }}>
@@ -281,6 +310,35 @@ const BookingConfirmation = () => {
             </Text>
           </ScrollView>
         </View>
+        {hasFood && (
+          <View className="mt-4 rounded-lg bg-gray-100 px-4 py-4">
+            <Text className="mb-2 text-lg font-bold text-[#143d7b]">
+              Food order
+            </Text>
+            {order.lines.map(({ item, quantity }) => (
+              <View key={item._id} className="mb-1 flex-row">
+                <Text className="w-10 text-black">{quantity} x</Text>
+                <Text className="flex-1 text-black">{item.name}</Text>
+                <Text className="ml-2 text-black">
+                  {formatPrice(item.price * quantity)}
+                </Text>
+              </View>
+            ))}
+            {order.lines.length < wanted && (
+              <Text className="mt-1 text-sm text-red-700">
+                Some dishes are no longer available and were removed.
+              </Text>
+            )}
+            <View className="mt-2 flex-row justify-between border-t border-gray-300 pt-2">
+              <Text className="font-bold text-black">
+                Total (pay at the restaurant)
+              </Text>
+              <Text className="font-bold text-[#143d7b]">
+                {formatPrice(order.total)}
+              </Text>
+            </View>
+          </View>
+        )}
         <Pressable
           onPress={() => setAgreed((checked) => !checked)}
           className="mb-4 flex-row items-center mt-4"
@@ -302,7 +360,7 @@ const BookingConfirmation = () => {
           onPress={handleConfirmBooking}>
           Send Booking Request
         </Button>
-      </View>
+      </ScrollView>
     </View>
   );
 };

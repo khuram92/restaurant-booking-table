@@ -1,3 +1,4 @@
+import NotificationBell from "@/components/NotificationBell";
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker, {
   DateTimePickerEvent,
@@ -22,13 +23,13 @@ import {
   toggleFavorite,
   type FavoriteRestaurant,
 } from "../api/favoritesApi";
+import { getMenu } from "../api/menuApi";
 import {
   getRestaurantById,
   getSeatsLeft,
   resolveImageUrl,
   type Restaurant,
 } from "../api/restaurantApi";
-import NotificationBell from "@/components/NotificationBell";
 
 const TOKEN_KEY = "authToken"; // same key used in index.tsx and bookingApi.ts
 
@@ -91,6 +92,7 @@ const TableRequirements = () => {
   );
   const [specialRequest, setSpecialRequest] = useState("");
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [hasMenu, setHasMenu] = useState(false);
   const [seatsLeft, setSeatsLeft] = useState<number | null>(null);
   // Load restaurant + whether it's already a favourite
   useEffect(() => {
@@ -103,14 +105,16 @@ const TableRequirements = () => {
 
         const token = await SecureStore.getItemAsync(TOKEN_KEY);
 
-        const [data, favs] = await Promise.all([
+        const [data, favs, menu] = await Promise.all([
           getRestaurantById(restaurantId),
           token
             ? getFavorites(token).catch(() => [] as FavoriteRestaurant[])
             : Promise.resolve([] as FavoriteRestaurant[]),
+          getMenu(restaurantId).catch(() => []), // food is optional
         ]);
 
         setRestaurant(data);
+        setHasMenu(menu.some((item) => item.isAvailable));
         setIsFavorite(favs.some((f) => f._id === restaurantId));
       } catch (error) {
         console.error("Error loading restaurant:", error);
@@ -223,7 +227,7 @@ const TableRequirements = () => {
     }
 
     router.push({
-      pathname: "/bookingConfirmation",
+      pathname: hasMenu ? "/chooseFood" : "/bookingConfirmation",
       params: {
         restaurantId: restaurantId,
         restaurantName: restaurant?.name ?? "",
