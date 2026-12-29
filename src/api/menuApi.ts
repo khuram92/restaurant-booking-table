@@ -22,7 +22,7 @@ export type MenuItemInput = {
 
 const request = async <T>(
   path: string,
-  method: "GET" | "POST" | "PATCH" | "DELETE" = "GET",
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET",
   body?: object,
 ): Promise<T> => {
   const token = await SecureStore.getItemAsync("authToken");
@@ -56,20 +56,23 @@ export const updateMenuItem = async (
 
 export const deleteMenuItem = (id: string) =>
   request<{ message: string }>(`/${id}`, "DELETE");
-
+// Saves the order the categories show in
+export const saveCategoryOrder = (categories: string[]) =>
+  request<{ message: string }>("/categories", "PUT", { categories });
 export const formatPrice = (price: number) =>
   `Rs ${price.toLocaleString("en-US")}`;
 
-/** Groups items by category, for a SectionList. */
+/** Groups items by category, keeping the order the categories come in. */
 export const groupByCategory = (items: MenuItem[]) => {
   const groups = new Map<string, { title: string; data: MenuItem[] }>();
-  [...items]
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .forEach((item) => {
-      const key = item.category.toLowerCase();
-      const group = groups.get(key);
-      if (group) group.data.push(item);
-      else groups.set(key, { title: item.category, data: [item] });
-    });
-  return [...groups.values()].sort((a, b) => a.title.localeCompare(b.title));
+  items.forEach((item) => {
+    const key = item.category.toLowerCase();
+    const group = groups.get(key);
+    if (group) group.data.push(item);
+    else groups.set(key, { title: item.category, data: [item] });
+  });
+
+  const result = [...groups.values()];
+  result.forEach((g) => g.data.sort((a, b) => a.name.localeCompare(b.name)));
+  return result;
 };

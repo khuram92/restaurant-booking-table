@@ -3,6 +3,7 @@ import {
   formatPrice,
   getMenu,
   groupByCategory,
+  saveCategoryOrder,
   updateMenuItem,
   type MenuItem,
 } from "@/api/menuApi";
@@ -90,12 +91,35 @@ const ItemCard = ({
     </View>
   </View>
 );
+const MoveButton = ({
+  direction,
+  category,
+  disabled,
+  onPress,
+}: {
+  direction: "up" | "down";
+  category: string;
+  disabled: boolean;
+  onPress: () => void;
+}) => (
+  <Pressable
+    onPress={onPress}
+    disabled={disabled}
+    accessibilityRole="button"
+    accessibilityLabel={`Move ${category} ${direction}`}
+    accessibilityState={{ disabled }}
+    className={`ml-2 h-11 w-11 items-center justify-center rounded-full bg-blue-50 ${
+      disabled ? "opacity-30" : ""
+    }`}>
+    <Ionicons name={`arrow-${direction}`} size={20} color="#143d7b" />
+  </Pressable>
+);
 
 export default function RestaurantMenu() {
   const [items, setItems] = useState<MenuItem[] | null>(null); // null = not loaded
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-
+  const [movingCategory, setMovingCategory] = useState(false);
   // undefined = form closed, null = adding, an item = editing it
   const [editing, setEditing] = useState<MenuItem | null | undefined>(
     undefined,
@@ -124,12 +148,33 @@ export default function RestaurantMenu() {
     setRefreshing(false);
   };
 
-  // Adds a new item or replaces the old copy
   const putItem = (saved: MenuItem) =>
-    setItems((current) => [
-      ...(current ?? []).filter((i) => i._id !== saved._id),
-      saved,
-    ]);
+    setItems((current) => {
+      const list = current ?? [];
+      // Keep its place in the list, so the categories don't jump around
+      return list.some((i) => i._id === saved._id)
+        ? list.map((i) => (i._id === saved._id ? saved : i))
+        : [...list, saved];
+    });
+
+  const groups = groupByCategory(items ?? []);
+
+  const moveCategory = async (index: number, by: 1 | -1) => {
+    const before = items;
+    const next = [...groups];
+    [next[index], next[index + by]] = [next[index + by], next[index]];
+
+    setItems(next.flatMap((g) => g.data)); // show it straight away
+    setMovingCategory(true);
+    try {
+      await saveCategoryOrder(next.map((g) => g.title));
+    } catch (e) {
+      setItems(before); // put it back if it failed
+      Alert.alert("Could not move the category", errorText(e));
+    } finally {
+      setMovingCategory(false);
+    }
+  };
 
   const toggleAvailable = async (item: MenuItem, isAvailable: boolean) => {
     putItem({ ...item, isAvailable }); // show it straight away
@@ -179,11 +224,32 @@ export default function RestaurantMenu() {
         <SectionList
           sections={groupByCategory(items)}
           keyExtractor={(item) => item._id}
-          renderSectionHeader={({ section }) => (
-            <Text className="bg-white py-2 text-lg font-bold text-gray-900">
-              {section.title}
-            </Text>
-          )}
+          renderSectionHeader={({ section }) => {
+            const index = groups.findIndex((g) => g.title === section.title);
+            return (
+              <View className="flex-row items-center bg-white py-2">
+                <Text className="flex-1 text-lg font-bold text-gray-900">
+                  {section.title}
+                </Text>
+                {groups.length > 1 && (
+                  <>
+                    <MoveButton
+                      direction="up"
+                      category={section.title}
+                      disabled={movingCategory || index === 0}
+                      onPress={() => void moveCategory(index, -1)}
+                    />
+                    <MoveButton
+                      direction="down"
+                      category={section.title}
+                      disabled={movingCategory || index === groups.length - 1}
+                      onPress={() => void moveCategory(index, 1)}
+                    />
+                  </>
+                )}
+              </View>
+            );
+          }}
           renderItem={({ item }) => (
             <ItemCard
               item={item}
