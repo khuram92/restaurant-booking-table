@@ -28,7 +28,13 @@ export type Booking = {
   floor?: string;
   seatingType: string;
   request?: string;
-  items?: { menuItem: string; name: string; price: number; quantity: number }[];
+  items?: {
+  menuItem: string;
+  name: string;
+  price: number;
+  quantity: number;
+  image?: string;
+}[];
   foodTotal?: number;
   status: "pending" | "confirmed" | "rejected" | "completed" | "cancelled";
   createdAt: string;
