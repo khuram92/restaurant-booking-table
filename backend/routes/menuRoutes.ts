@@ -3,6 +3,7 @@ import {
   createMenuItem,
   deleteMenuItem,
   getMenu,
+  saveCategoryOrder,
   updateMenuItem,
 } from "../controllers/menuController.js";
 import {
@@ -19,6 +20,7 @@ router.get("/restaurant/:restaurantId", optionalAuth, getMenu);
 router.use(protect, authorize("restaurant", "admin"));
 
 router.post("/", createMenuItem);
+router.put("/categories", saveCategoryOrder);
 router.patch("/:id", updateMenuItem);
 router.delete("/:id", deleteMenuItem);
 
