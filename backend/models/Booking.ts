@@ -6,6 +6,7 @@ export interface IOrderItem {
   name: string;
   price: number;
   quantity: number;
+  image?: string;
 }
 export interface IBooking extends Document {
   customer: mongoose.Types.ObjectId;
@@ -27,6 +28,7 @@ const orderItemSchema = new Schema<IOrderItem>(
     name: { type: String, required: true },
     price: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
+    image: { type: String },
   },
   { _id: false },
 );

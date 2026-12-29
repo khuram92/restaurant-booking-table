@@ -57,6 +57,7 @@ export const readFoodOrder = async (
     name: dish.name,
     price: dish.price,
     quantity: quantities.get(String(dish._id))!,
+    image: dish.image || undefined,
   }));
   return {
     items,
