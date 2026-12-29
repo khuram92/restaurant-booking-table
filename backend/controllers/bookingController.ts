@@ -13,14 +13,13 @@ import {
 import {
   getBookingStart,
   getCalendarDay,
-  getDayRange,
   isWithinOpeningHours,
   parseTimeToMinutes,
   toDayStart,
 } from "../utils/bookingTime.js";
-
-import { getParam } from "../utils/validation.js";
 import { getSeatsTaken } from "../utils/capacity.js";
+import { readFoodOrder } from "../utils/foodOrder.js";
+import { getParam } from "../utils/validation.js";
 
 const MAX_GUESTS = 500;
 const MAX_REQUEST_LENGTH = 1000;
@@ -132,7 +131,21 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
         .status(400)
         .json({ message: "Invalid seating type for this restaurant" });
     }
-
+    // Food ordered in advance (optional)
+    const order = await readFoodOrder(restaurant._id, req.body.items);
+    if ("error" in order) {
+      return res.status(400).json({ message: order.error });
+    }
+    // The customer must pay the total they saw, so stop if a price has changed
+    if (
+      order.items.length > 0 &&
+      req.body.foodTotal !== undefined &&
+      req.body.foodTotal !== order.foodTotal
+    ) {
+      return res.status(409).json({
+        message: "Some prices have changed. Please check your order again.",
+      });
+    }
     // Per time-slot capacity (0 / unset availableSeats = no limit, as before)
     const bookingDate = toDayStart(day);
     const bookingTime = time.trim();
@@ -144,8 +157,8 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
         });
       }
 
-     const taken = await getSeatsTaken(restaurant, start);
-const remaining = restaurant.availableSeats - taken;
+      const taken = await getSeatsTaken(restaurant, start);
+      const remaining = restaurant.availableSeats - taken;
       if (guestCount > remaining) {
         return res.status(400).json({
           message:
@@ -165,6 +178,8 @@ const remaining = restaurant.availableSeats - taken;
       seatingType: seatingType.trim(),
       floor: String(floor).trim(),
       request: request?.trim() || undefined,
+      items: order.items,
+      foodTotal: order.foodTotal,
     });
     if (restaurant.availableSeats) {
       const taken = await getSeatsTaken(restaurant, start, booking._id);
@@ -182,6 +197,7 @@ const remaining = restaurant.availableSeats - taken;
       date: bookingDate,
       time: bookingTime,
       guests: guestCount,
+      foodTotal: order.foodTotal,
     });
     const populated = await booking.populate(
       "restaurant",

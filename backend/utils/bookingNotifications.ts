@@ -11,6 +11,7 @@ type BookingInfo = {
   date: Date | string;
   time: string;
   guests: number;
+  foodTotal?: number;
 };
 const push = async (n: {
   user: Id;
