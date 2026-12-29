@@ -1,3 +1,5 @@
+
+import { getCalendarDay } from "./bookingTime.js";
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PAKISTANI_PHONE_REGEX = /^03\d{9}$/;
 
@@ -230,6 +232,39 @@ export const sanitizeRestaurantInput = (
     }
     data.availableSeats = n;
   }
+  // Weekly days off: 0 (Sunday) to 6 (Saturday)
+if (body.closedWeekdays !== undefined) {
+  const days = body.closedWeekdays;
+  if (
+    !Array.isArray(days) ||
+    !days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+  ) {
+    return { error: "Invalid closed days" };
+  }
+  const unique = [...new Set(days)];
+  if (unique.length === 7) {
+    return { error: "The restaurant must be open at least one day a week" };
+  }
+  data.closedWeekdays = unique;
+}
+
+// Holidays, as "YYYY-MM-DD"
+if (body.closedDates !== undefined) {
+  const dates = body.closedDates;
+  if (
+    !Array.isArray(dates) ||
+    dates.length > 100 ||
+    !dates.every(
+      (d) =>
+        typeof d === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(d) &&
+        getCalendarDay(d) !== null,
+    )
+  ) {
+    return { error: "Closed dates must be up to 100 valid dates" };
+  }
+  data.closedDates = [...new Set(dates)].sort();
+}
   // Map location: latitude and longitude always come together
   if (body.latitude !== undefined || body.longitude !== undefined) {
     const { latitude, longitude } = body;
