@@ -43,6 +43,8 @@ export interface Restaurant {
   images: string[];
   openingTime: string;
   closingTime: string;
+  closedWeekdays?: number[]; // 0 = Sunday
+  closedDates?: string[]; // "YYYY-MM-DD"
   rating: number;
   reviewCount: number;
   floorNumbers: string[];

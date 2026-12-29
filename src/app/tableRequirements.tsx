@@ -28,6 +28,7 @@ import {
   resolveImageUrl,
   type Restaurant,
 } from "../api/restaurantApi";
+import { getClosedReason, getNextOpenDay } from "../utils/closedDays";
 
 const TOKEN_KEY = "authToken"; // same key used in index.tsx and bookingApi.ts
 
@@ -112,6 +113,7 @@ const TableRequirements = () => {
         ]);
 
         setRestaurant(data);
+        setDate(getNextOpenDay(data));
         setHasMenu(menu.some((item) => item.isAvailable));
         setIsFavorite(favs.some((f) => f._id === restaurantId));
       } catch (error) {
@@ -143,6 +145,7 @@ const TableRequirements = () => {
     () => buildTimeSlots(restaurant?.openingTime, restaurant?.closingTime),
     [restaurant],
   );
+  const closedReason = restaurant ? getClosedReason(date, restaurant) : null;
   // Is this slot already in the past? Only matters when the chosen date is today.
   const isSlotPast = (time: string) => {
     if (date.toDateString() !== new Date().toDateString()) return false;
@@ -159,7 +162,9 @@ const TableRequirements = () => {
 
   // If the date changes and the chosen time is now in the past, clear it
   useEffect(() => {
-    if (selectedTime && isSlotPast(selectedTime)) setSelectedTime(null);
+    if (selectedTime && (closedReason || isSlotPast(selectedTime))) {
+      setSelectedTime(null);
+    }
   }, [date]);
   // Ask the server how many seats are left for the chosen date and time
   useEffect(() => {
@@ -210,6 +215,10 @@ const TableRequirements = () => {
   };
 
   const handleContinue = () => {
+    if (closedReason) {
+      Alert.alert("Closed", `${closedReason} Please choose another date.`);
+      return;
+    }
     if (!selectedTime) {
       Alert.alert("Select a time", "Please choose a time first.");
       return;
@@ -368,9 +377,16 @@ const TableRequirements = () => {
         <Text className="text-[#143d7b] font-bold text-xl">
           Select Timings:
         </Text>
-        <View className="h-[250px]">
+        <View className={closedReason ? "" : "h-[250px]"}>
           <ScrollView nestedScrollEnabled>
-            {timeSlots.length === 0 ? (
+            {closedReason ? (
+              <View className="mt-3 flex-row items-center rounded-lg bg-red-50 p-4">
+                <Ionicons name="moon-outline" size={20} color="#991b1b" />
+                <Text className="ml-2 flex-1 text-red-800">
+                  {closedReason} Please choose another date.
+                </Text>
+              </View>
+            ) : timeSlots.length === 0 ? (
               <Text className="mt-6 text-center text-gray-700">
                 No time slots available
               </Text>
