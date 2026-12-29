@@ -1,4 +1,5 @@
 import MenuList from "@/components/MenuList";
+import { describeClosedDays } from "@/utils/closedDays";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -397,7 +398,13 @@ export default function BookATable() {
                   </Text>
                 </View>
               </View>
-
+              {restaurant &&
+                describeClosedDays(restaurant).map((line) => (
+                  <View key={line} className="mb-2 flex-row items-center gap-2">
+                    <Ionicons name="moon-outline" size={16} color="#991b1b" />
+                    <Text className="flex-1 text-sm text-red-800">{line}</Text>
+                  </View>
+                ))}
               {/* Available Seating Types */}
               <Text className="text-xl font-bold text-black mt-6">
                 Available Seating
