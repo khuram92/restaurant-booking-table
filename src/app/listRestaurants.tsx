@@ -1,5 +1,6 @@
 import { getEveryRestaurant } from "@/api/restaurantApi";
-import { isOpenNow, uniqueNames } from "@/utils/validation";
+import { isRestaurantOpen } from "@/utils/closedDays";
+import { uniqueNames } from "@/utils/validation";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -38,6 +39,8 @@ type Restaurant = {
   distance?: string;
   openingTime?: string;
   closingTime?: string;
+  closedWeekdays?: number[];
+closedDates?: string[];
 };
 
 const RATING_OPTIONS = [0, 3, 4, 4.5]; // 0 = any rating
@@ -274,7 +277,7 @@ export default function ListRestaurants() {
       r.city?.trim().toLowerCase() === selectedCity.toLowerCase();
     const matchesRating = (r.rating || 0) >= minRating;
     const matchesOpen =
-      !openOnly || isOpenNow(r.openingTime, r.closingTime) === true;
+      !openOnly || isRestaurantOpen(r) === true;
 
     return (
       matchesSearch &&
