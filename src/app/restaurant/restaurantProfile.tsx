@@ -1,4 +1,4 @@
-import { parseTimeToMinutes } from "@/utils/validation";
+import { isRestaurantOpen } from "@/utils/closedDays";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
@@ -39,18 +39,7 @@ const Pill = ({ text }: { text: string }) => (
     <Text className="text-base text-gray-900">{text}</Text>
   </View>
 );
-const isOpenNow = (opening?: string, closing?: string): boolean | null => {
-  const open = parseTimeToMinutes(opening);
-  const close = parseTimeToMinutes(closing);
-  if (open === null || close === null) return null;
 
-  const now = new Date();
-  const current = now.getHours() * 60 + now.getMinutes();
-
-  if (open === close) return true; // open 24 hours
-  if (open < close) return current >= open && current < close;
-  return current >= open || current < close; // closes after midnight
-};
 
 const Row = ({
   icon,
@@ -104,7 +93,7 @@ const RestaurantProfile = () => {
   const [saving, setSaving] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
   const open = restaurant
-    ? isOpenNow(restaurant.openingTime, restaurant.closingTime)
+    ? isRestaurantOpen(restaurant)
     : false;
   const cuisines = String(restaurant?.cuisines ?? "")
     .split(/[,|]/)
