@@ -19,6 +19,8 @@ export type NewRestaurant = {
   images: string[];
   openingTime: string;
   closingTime: string;
+  closedWeekdays?: number[]; // 0 = Sunday
+  closedDates?: string[]; // "YYYY-MM-DD"
   floorNumbers: string[];
   availableSeats: number;
   seatingTypes: string[];
