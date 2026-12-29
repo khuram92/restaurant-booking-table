@@ -121,3 +121,28 @@ export const getDayRange = (day: CalendarDay) => {
   const from = new Date(toDayStart(day).getTime() - shift);
   return { from, to: new Date(from.getTime() + 24 * 60 * 60 * 1000) };
 };
+
+const WEEKDAY_NAMES = [
+  "Sundays",
+  "Mondays",
+  "Tuesdays",
+  "Wednesdays",
+  "Thursdays",
+  "Fridays",
+  "Saturdays",
+];
+
+/** Why the restaurant can't be booked on this day, or null if it's open. */
+export const getClosedReason = (
+  day: CalendarDay,
+  restaurant: { closedWeekdays?: number[]; closedDates?: string[] },
+): string | null => {
+  const date = toDayStart(day);
+  if (restaurant.closedDates?.includes(date.toISOString().slice(0, 10))) {
+    return "The restaurant is closed on this date";
+  }
+  const weekday = date.getUTCDay();
+  return restaurant.closedWeekdays?.includes(weekday)
+    ? `The restaurant is closed on ${WEEKDAY_NAMES[weekday]}`
+    : null;
+};
