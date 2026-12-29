@@ -1,9 +1,12 @@
+import FoodOrder from "@/components/FoodOrder";
+import NotificationBell from "@/components/NotificationBell";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -18,7 +21,6 @@ import {
   type Booking,
 } from "../../api/bookingApi";
 import { getBookingCode } from "../../utils/booking";
-import NotificationBell from "@/components/NotificationBell";
 
 const STATUS_STYLES: Record<string, { label: string; className: string }> = {
   pending: { label: "Pending", className: "bg-yellow-100 text-yellow-700" },
@@ -126,7 +128,7 @@ const RestaurantDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-
+  const [opened, setOpened] = useState<Booking | null>(null); // its food and request
   const goBack = () => {
     if (router.canGoBack()) router.back();
   };
@@ -286,7 +288,7 @@ const RestaurantDashboard = () => {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator>
-        <View className="w-[1010px] overflow-hidden rounded-lg border border-blue-200">
+        <View className="w-[1130px] overflow-hidden rounded-lg border border-blue-200">
           <View className="flex-row border-b border-blue-200 bg-blue-50 py-3">
             <Text className="w-[110px] text-center font-bold text-blue-900">
               Booking ID
@@ -306,6 +308,9 @@ const RestaurantDashboard = () => {
             </Text>
             <Text className="w-[100px] text-center font-bold text-blue-900">
               Floor
+            </Text>
+            <Text className="w-[120px] text-center font-bold text-blue-900">
+              Food & notes
             </Text>
             <Text className="w-[110px] text-center font-bold text-blue-900">
               Status
@@ -368,7 +373,22 @@ const RestaurantDashboard = () => {
                     className="w-[100px] text-center text-gray-600">
                     {item.floor}
                   </Text>
-
+                  <View className="w-[120px] items-center">
+                    {item.items?.length || item.request ? (
+                      <Pressable
+                        onPress={() => setOpened(item)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel="Show food order and notes"
+                        className="rounded-full border border-blue-700 px-3 py-1.5">
+                        <Text className="text-xs font-bold text-blue-700">
+                          {item.items?.length ? "View food" : "View note"}
+                        </Text>
+                      </Pressable>
+                    ) : (
+                      <Text className="text-gray-500">None</Text>
+                    )}
+                  </View>
                   <View className="w-[110px] items-center">
                     <Text
                       className={`rounded-full px-2 py-1 text-xs font-bold ${style.className}`}>
@@ -419,6 +439,44 @@ const RestaurantDashboard = () => {
           />
         </View>
       </ScrollView>
+      <Modal
+        visible={!!opened}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setOpened(null)}>
+        <View className="flex-1 justify-center bg-black/60 p-5">
+          {opened && (
+            <View className="max-h-[80%] rounded-3xl bg-white p-5">
+              <Text className="text-xl font-bold text-gray-900">
+                {getCustomerName(opened.customer)}
+              </Text>
+              <Text className="mb-4 text-sm text-gray-700">
+                {formatDate(opened.date)} at {opened.time}, {opened.guests}{" "}
+                {opened.guests === 1 ? "guest" : "guests"}
+              </Text>
+
+              <ScrollView className="shrink">
+                <FoodOrder booking={opened} />
+                {!!opened.request && (
+                  <View className="mt-3 rounded-2xl bg-gray-100 p-4">
+                    <Text className="mb-1 text-lg font-bold text-[#143d7b]">
+                      Special request
+                    </Text>
+                    <Text className="text-black">{opened.request}</Text>
+                  </View>
+                )}
+              </ScrollView>
+
+              <Pressable
+                onPress={() => setOpened(null)}
+                accessibilityRole="button"
+                className="mt-4 items-center rounded-full bg-[#143d7b] py-3">
+                <Text className="font-bold text-white">Close</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      </Modal>
     </View>
   );
 };

@@ -1,3 +1,4 @@
+import FoodOrder from "@/components/FoodOrder";
 import { ReviewModal } from "@/components/ReviewModal";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -15,7 +16,6 @@ import { cancelBooking, getMyBookings, type Booking } from "../api/bookingApi";
 import { getRestaurantById, type Restaurant } from "../api/restaurantApi";
 import { getMyReviews, type Review } from "../api/reviewApi";
 import { getBookingCode } from "../utils/booking";
-import FoodOrder from "@/components/FoodOrder";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -423,10 +423,11 @@ const BookingDetails = () => {
 
           <View className="mt-6 w-full">
             {!!booking.items?.length && (
-  <View className="mt-6 w-full">
-    <FoodOrder booking={booking} />
-  </View>
-)}
+              <View className="mt-6 w-full mb-4">
+                <FoodOrder booking={booking} />
+              </View>
+            )}
+
             {booking.status === "completed" && (
               <Pressable
                 onPress={() => setShowReview(true)}
