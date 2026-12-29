@@ -71,7 +71,11 @@ export const notifyBookingCreated = async (booking: BookingInfo) => {
         user: c.ownerId,
         type: "booking_new",
         title: "New Booking Request",
-        message: `${c.customerName} requested a table for ${booking.guests} on ${c.when}.`,
+        message:
+          `${c.customerName} requested a table for ${booking.guests} on ${c.when}.` +
+          (booking.foodTotal
+            ? ` Food order: Rs ${booking.foodTotal.toLocaleString("en-US")}.`
+            : ""),
         booking: booking._id,
       });
     }
