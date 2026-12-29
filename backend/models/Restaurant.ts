@@ -12,6 +12,8 @@ export interface IRestaurant extends Document {
   images: string[];
   openingTime?: string;
   closingTime?: string;
+  closedWeekdays: number[];
+  closedDates: string[];
   rating: number;
   reviewCount: number;
   floorNumbers: string[];
@@ -43,6 +45,8 @@ const restaurantSchema = new Schema<IRestaurant>(
     isFeatured: { type: Boolean, default: false },
     openingTime: { type: String },
     closingTime: { type: String },
+    closedWeekdays: { type: [Number], default: [] }, // 0 = Sunday
+    closedDates: { type: [String], default: [] }, // "YYYY-MM-DD"
     rating: { type: Number, default: 0, min: 0, max: 5 },
     floorNumbers: { type: [String], default: [] },
     availableSeats: { type: Number, default: 0, min: 0 },
