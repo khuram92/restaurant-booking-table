@@ -89,8 +89,9 @@ export const getMenu = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ message: "Invalid restaurant id" });
     }
 
-    const restaurant =
-      await Restaurant.findById(restaurantId).select("owner isActive");
+    const restaurant = await Restaurant.findById(restaurantId).select(
+      "owner isActive menuCategories",
+    );
     const isOwner =
       !!req.userId && restaurant?.owner?.toString() === req.userId;
     if (!restaurant || (restaurant.isActive === false && !isOwner)) {
@@ -101,6 +102,14 @@ export const getMenu = async (req: AuthRequest, res: Response) => {
       restaurant: restaurant._id,
       ...(isOwner ? {} : { isAvailable: true }),
     }).sort({ category: 1, name: 1 });
+
+    // Put the categories in the owner's order. New ones go last, A to Z.
+    const order = (restaurant.menuCategories ?? []).map((c) => c.toLowerCase());
+    const position = (category: string) => {
+      const index = order.indexOf(category.toLowerCase());
+      return index === -1 ? order.length : index;
+    };
+    items.sort((a, b) => position(a.category) - position(b.category));
 
     return res.status(200).json({ items });
   } catch (error) {
@@ -191,6 +200,34 @@ export const deleteMenuItem = async (req: AuthRequest, res: Response) => {
     return res.status(200).json({ message: "Item deleted" });
   } catch (error) {
     console.error("Delete menu item error:", error);
+    return res.status(500).json({ message: "Something went wrong" });
+  }
+};
+// The owner saves the order of the menu's categories
+export const saveCategoryOrder = async (req: AuthRequest, res: Response) => {
+  try {
+    const categories = req.body?.categories;
+    if (
+      !Array.isArray(categories) ||
+      categories.length > MAX_ITEMS ||
+      !categories.every(
+        (c) => typeof c === "string" && c.trim() && c.length <= 50,
+      )
+    ) {
+      return res.status(400).json({ message: "Invalid category order" });
+    }
+
+    const result = await Restaurant.updateOne(
+      { owner: req.userId },
+      { $set: { menuCategories: categories.map((c: string) => c.trim()) } },
+    );
+    if (result.matchedCount === 0) {
+      return res.status(404).json({ message: "Create your restaurant first" });
+    }
+
+    return res.status(200).json({ message: "Order saved" });
+  } catch (error) {
+    console.error("Save category order error:", error);
     return res.status(500).json({ message: "Something went wrong" });
   }
 };
