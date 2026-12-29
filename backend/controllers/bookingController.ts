@@ -13,6 +13,7 @@ import {
 import {
   getBookingStart,
   getCalendarDay,
+  getClosedReason,
   isWithinOpeningHours,
   parseTimeToMinutes,
   toDayStart,
@@ -88,7 +89,11 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
         .status(400)
         .json({ message: "This restaurant is not accepting bookings" });
     }
-
+// Weekly days off and holidays
+const closedReason = getClosedReason(day, restaurant);
+if (closedReason) {
+  return res.status(400).json({ message: closedReason });
+}
     // Opening hours
     if (
       !isWithinOpeningHours(
