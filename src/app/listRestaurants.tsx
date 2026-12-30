@@ -3,9 +3,14 @@ import { isRestaurantOpen } from "@/utils/closedDays";
 import { sortByPopular } from "@/utils/pickRestaurants";
 import { uniqueNames } from "@/utils/validation";
 import { Ionicons } from "@expo/vector-icons";
-import { Link, router, useLocalSearchParams } from "expo-router";
+import {
+  Link,
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+} from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -167,17 +172,21 @@ const RestaurantCard = ({
 };
 
 export default function ListRestaurants() {
-  const { sort, show } = useLocalSearchParams<{
+    const { sort, show, tab } = useLocalSearchParams<{
     sort?: string;
     show?: string;
+    tab?: string;
   }>();
   const [popularFirst, setPopularFirst] = useState(sort === "popular");
   const [discountOnly, setDiscountOnly] = useState(show === "discounts");
   const [search, setSearch] = useState("");
   const [cuisines, setCuisines] = useState<string[]>(["All"]);
   const [selectedCuisine, setSelectedCuisine] = useState("All");
-  const [activeTab, setActiveTab] = useState<"Nearby" | "All">("All");
-  const { myLocation, locating, findMe } = useMyLocation();
+    const { myLocation, locating, findMe } = useMyLocation();
+  // Opens on Nearby when the customer came from Nearby on Home
+  const [activeTab, setActiveTab] = useState<"Nearby" | "All">(
+    tab === "nearby" && myLocation ? "Nearby" : "All",
+  );
 
   const showNearby = async () => {
     if (await findMe()) setActiveTab("Nearby");
@@ -225,9 +234,11 @@ export default function ListRestaurants() {
     }
   };
 
-  useEffect(() => {
-    void loadData();
-  }, []);
+   useFocusEffect(
+    useCallback(() => {
+      void loadData();
+    }, []),
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);
