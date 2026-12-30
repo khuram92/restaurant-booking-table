@@ -75,8 +75,30 @@ const buildTimeSlots = (opening?: string, closing?: string): string[] => {
   return slots;
 };
 
+// Has this slot already started? Only matters when the date is today.
+const isPastSlot = (time: string, date: Date, opening?: string) => {
+  const now = new Date();
+  if (date.toDateString() !== now.toDateString()) return false;
+
+  const slot = parseTimeToMinutes(time);
+  if (slot === null) return false;
+
+  const open = parseTimeToMinutes(opening) ?? 9 * 60;
+  if (slot < open) return false; // after-midnight slot, belongs to the next day
+  return slot <= now.getHours() * 60 + now.getMinutes();
+};
+
 const TableRequirements = () => {
-  const { restaurantId } = useLocalSearchParams<{ restaurantId: string }>();
+  // "Book again" also sends everything from the old booking
+  const { restaurantId, ...last } = useLocalSearchParams<{
+    restaurantId: string;
+    time?: string;
+    guests?: string;
+    seatingType?: string;
+    floor?: string;
+    request?: string;
+    food?: string;
+  }>();
 
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
@@ -85,12 +107,14 @@ const TableRequirements = () => {
 
   const [date, setDate] = useState(new Date());
   const [showPicker, setShowPicker] = useState(false);
-  const [guestCount, setGuestCount] = useState(1);
-  const [selectedArea, setSelectedArea] = useState<string | null>(null);
-  const [selectedFloorState, setSelectedFloorState] = useState<string | null>(
-    null,
+  const [guestCount, setGuestCount] = useState(Number(last.guests) || 1);
+  const [selectedArea, setSelectedArea] = useState<string | null>(
+    last.seatingType ?? null,
   );
-  const [specialRequest, setSpecialRequest] = useState("");
+  const [selectedFloorState, setSelectedFloorState] = useState<string | null>(
+    last.floor ?? null,
+  );
+  const [specialRequest, setSpecialRequest] = useState(last.request ?? "");
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [hasMenu, setHasMenu] = useState(false);
   const [seatsLeft, setSeatsLeft] = useState<number | null>(null);
@@ -114,7 +138,17 @@ const TableRequirements = () => {
         ]);
 
         setRestaurant(data);
-        setDate(getNextOpenDay(data));
+        // The same time as last time, if the restaurant still offers it
+        const slots = buildTimeSlots(data.openingTime, data.closingTime);
+        const time = slots.find((slot) => slot === last.time) ?? null;
+        let day = getNextOpenDay(data);
+        if (time && isPastSlot(time, day, data.openingTime)) {
+          const tomorrow = new Date();
+          tomorrow.setDate(tomorrow.getDate() + 1);
+          day = getNextOpenDay(data, tomorrow);
+        }
+        setDate(day);
+        setSelectedTime(time);
         setHasMenu(menu.some((item) => item.isAvailable));
         setIsFavorite(favs.some((f) => f._id === restaurantId));
       } catch (error) {
@@ -151,19 +185,8 @@ const TableRequirements = () => {
     restaurant && hasMenu && !closedReason
       ? getDiscountPercent(date, restaurant)
       : 0;
-  // Is this slot already in the past? Only matters when the chosen date is today.
-  const isSlotPast = (time: string) => {
-    if (date.toDateString() !== new Date().toDateString()) return false;
-
-    const slot = parseTimeToMinutes(time);
-    if (slot === null) return false;
-
-    const open = parseTimeToMinutes(restaurant?.openingTime) ?? 9 * 60;
-    if (slot < open) return false; // after-midnight slot, belongs to the next day
-
-    const now = new Date();
-    return slot <= now.getHours() * 60 + now.getMinutes();
-  };
+  const isSlotPast = (time: string) =>
+    isPastSlot(time, date, restaurant?.openingTime);
 
   // If the date changes and the chosen time is now in the past, clear it
   useEffect(() => {
@@ -192,8 +215,12 @@ const TableRequirements = () => {
     };
   }, [restaurantId, date, selectedTime]);
   // Selected values default to the first real option
-  const area = selectedArea ?? seatingOptions[0];
-  const selectedFloor = selectedFloorState ?? floorOptions[0];
+  const area =
+    seatingOptions.find((option) => option === selectedArea) ??
+    seatingOptions[0];
+  const selectedFloor =
+    floorOptions.find((floor) => String(floor) === selectedFloorState) ??
+    floorOptions[0];
 
   const maxSeats = seatsLeft ?? (restaurant?.availableSeats || undefined);
 
@@ -244,6 +271,7 @@ const TableRequirements = () => {
         seatingType: area,
         floor: String(selectedFloor),
         request: specialRequest,
+        ...(hasMenu && last.food ? { food: last.food } : {}),
       },
     });
   };
