@@ -192,16 +192,16 @@ const BookingCard = ({ item }: { item: Booking }) => {
           className="rounded-lg bg-blue-700 px-5 py-3">
           <Text className="font-bold text-white">View Details</Text>
         </Pressable>
-        {canBookAgain(item) && (
-          <Pressable
-            onPress={() => bookAgain(item)}
-            accessibilityRole="button"
-            className="mt-3 flex-row items-center justify-center rounded-lg border border-blue-700 py-3">
-            <Ionicons name="repeat" size={18} color="#1d4ed8" />
-            <Text className="ml-2 font-bold text-blue-700">Book Again</Text>
-          </Pressable>
-        )}
       </View>
+      {canBookAgain(item) && (
+        <Pressable
+          onPress={() => bookAgain(item)}
+          accessibilityRole="button"
+          className="mt-3 flex-row items-center justify-center rounded-lg border border-blue-700 py-3">
+          <Ionicons name="repeat" size={18} color="#1d4ed8" />
+          <Text className="ml-2 font-bold text-blue-700">Book Again</Text>
+        </Pressable>
+      )}
     </View>
   );
 };
