@@ -61,7 +61,9 @@ export default function LocationPicker({ value, onChange }: Props) {
           <>
             <Ionicons name="locate" size={18} color="#143d7b" />
             <Text className="ml-2 font-semibold text-[#143d7b]">
-              {value ? "Update to my current location" : "Use my current location"}
+              {value
+                ? "Update to my current location"
+                : "Use my current location"}
             </Text>
           </>
         )}
