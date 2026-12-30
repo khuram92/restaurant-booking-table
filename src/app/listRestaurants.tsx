@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Link, router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
+import { sortByPopular } from "@/utils/pickRestaurants";
 import {
   ActivityIndicator,
   Alert,

@@ -43,6 +43,10 @@ type Restaurant = {
   distance?: string;
   longitude?: number;
   isFeatured?: boolean;
+  openingTime?: string;
+  closingTime?: string;
+  closedWeekdays?: number[];
+  closedDates?: string[];
 };
 
 type Profile = { lastName?: string; address?: string; avatar?: string };
@@ -207,11 +211,23 @@ export default function Home() {
   const showNearby = async () => {
     if (await findMe()) setActiveTab("Nearby");
   };
+    const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const lastSurprise = useRef<string | null>(null);
+
+  const surpriseMe = () => {
+    const pick = pickSurprise(restaurants, myLocation, lastSurprise.current);
+    if (!pick) {
+      Alert.alert("No restaurants yet", "Pull down to refresh and try again.");
+      return;
+    }
+    lastSurprise.current = pick._id;
+    router.push({ pathname: "/bookAtable", params: { id: pick._id } });
+  };
   const categories: Category[] = [
-    {
+        {
       label: "Surprise Me",
       icon: "dice-5",
-      onPress: () => router.push("/listRestaurants"),
+      onPress: surpriseMe,
     },
     {
       label: "Featured",
@@ -223,10 +239,14 @@ export default function Home() {
       icon: "percent-outline",
       onPress: () => router.push("/listRestaurants"),
     },
-    {
+        {
       label: "Popular",
       icon: "fire",
-      onPress: () => router.push("/listRestaurants"),
+      onPress: () =>
+        router.push({
+          pathname: "/listRestaurants",
+          params: { sort: "popular" },
+        }),
     },
   ];
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
