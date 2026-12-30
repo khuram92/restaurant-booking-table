@@ -19,6 +19,8 @@ import {
   View,
 } from "react-native";
 
+import DiscountBadge from "@/components/DiscountBadge";
+import { hasDiscount } from "@/utils/discount";
 import NavigationBar from "@/components/navigationBar";
 import NotificationBell from "@/components/NotificationBell";
 import { NEARBY_KM, withDistance } from "@/utils/distance";
@@ -42,6 +44,9 @@ type Restaurant = {
   closingTime?: string;
   closedWeekdays?: number[];
   closedDates?: string[];
+  discountPercent?: number;
+  discountWeekdays?: number[];
+  discountUntil?: string;
 };
 
 const RATING_OPTIONS = [0, 3, 4, 4.5]; // 0 = any rating
@@ -114,7 +119,7 @@ const RestaurantCard = ({
             {item.name?.trim().charAt(0).toUpperCase() || "?"}
           </Text>
         )}
-
+        <DiscountBadge restaurant={item} />
         {item.distance && (
           <View className="absolute bottom-2 right-2 rounded-lg bg-[#143d7b] px-2 py-0.5">
             <Text className="text-xs font-bold text-white">
@@ -162,8 +167,12 @@ const RestaurantCard = ({
 };
 
 export default function ListRestaurants() {
-  const { sort } = useLocalSearchParams<{ sort?: string }>();
+  const { sort, show } = useLocalSearchParams<{
+    sort?: string;
+    show?: string;
+  }>();
   const [popularFirst, setPopularFirst] = useState(sort === "popular");
+  const [discountOnly, setDiscountOnly] = useState(show === "discounts");
   const [search, setSearch] = useState("");
   const [cuisines, setCuisines] = useState<string[]>(["All"]);
   const [selectedCuisine, setSelectedCuisine] = useState("All");
@@ -280,13 +289,14 @@ export default function ListRestaurants() {
       r.city?.trim().toLowerCase() === selectedCity.toLowerCase();
     const matchesRating = (r.rating || 0) >= minRating;
     const matchesOpen = !openOnly || isRestaurantOpen(r) === true;
-
+    const matchesDiscount = !discountOnly || hasDiscount(r);
     return (
       matchesSearch &&
       matchesCuisine &&
       matchesCity &&
       matchesRating &&
-      matchesOpen
+      matchesOpen &&
+      matchesDiscount
     );
   });
 
@@ -301,13 +311,15 @@ export default function ListRestaurants() {
     (selectedCity !== "All" ? 1 : 0) +
     (minRating > 0 ? 1 : 0) +
     (openOnly ? 1 : 0) +
-    (popularFirst ? 1 : 0);
+    (popularFirst ? 1 : 0) +
+    (discountOnly ? 1 : 0);
 
   const clearFilters = () => {
     setSelectedCity("All");
     setMinRating(0);
     setOpenOnly(false);
     setPopularFirst(false);
+    setDiscountOnly(false);
   };
 
   if (loading) {
@@ -328,7 +340,11 @@ export default function ListRestaurants() {
             </Pressable>
           </Link>
           <Text className="text-[#143d7b] font-bold text-3xl">
-            {popularFirst ? "Popular" : "Restaurants"}
+            {discountOnly
+              ? "Discounts"
+              : popularFirst
+                ? "Popular"
+                : "Restaurants"}
           </Text>
           <NotificationBell
             color="white"
@@ -446,7 +462,9 @@ export default function ListRestaurants() {
               <Text className="mt-1 text-center text-sm text-gray-400">
                 {activeTab === "Nearby"
                   ? `Nothing within ${NEARBY_KM} km. Tap All to see every restaurant.`
-                  : "Try searching for a different name or category."}
+                  : discountOnly
+                    ? "No restaurant has a discount right now."
+                    : "Try searching for a different name or category."}
               </Text>
             </View>
           }
@@ -529,6 +547,21 @@ export default function ListRestaurants() {
                   label="Open now"
                   selected={openOnly}
                   onPress={() => setOpenOnly(true)}
+                />
+              </View>
+              <Text className="mb-2 mt-5 text-base font-bold text-black">
+                Discounts
+              </Text>
+              <View className="flex-row gap-2">
+                <FilterChip
+                  label="Any"
+                  selected={!discountOnly}
+                  onPress={() => setDiscountOnly(false)}
+                />
+                <FilterChip
+                  label="With a discount"
+                  selected={discountOnly}
+                  onPress={() => setDiscountOnly(true)}
                 />
               </View>
             </ScrollView>
