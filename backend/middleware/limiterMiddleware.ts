@@ -49,3 +49,16 @@ export const otpLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: "Too many wrong codes. Please try again in 15 minutes." },
 });
+
+
+// Per customer, so nobody can use up the daily routes for everyone.
+// Runs after protect, which sets userId
+export const directionsLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req: Request) =>
+    (req as Request & { userId?: string }).userId ?? "no-user",
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many direction requests. Please try again later." },
+});
