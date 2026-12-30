@@ -28,6 +28,7 @@ export const bookAgain = (booking: Booking) => {
     pathname: "/tableRequirements",
     params: {
       restaurantId,
+      date: booking.date,
       time: booking.time,
       guests: String(booking.guests),
       seatingType: booking.seatingType,

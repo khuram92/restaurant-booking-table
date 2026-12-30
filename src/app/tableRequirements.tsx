@@ -92,6 +92,7 @@ const TableRequirements = () => {
   // "Book again" also sends everything from the old booking
   const { restaurantId, ...last } = useLocalSearchParams<{
     restaurantId: string;
+    date?: string;
     time?: string;
     guests?: string;
     seatingType?: string;
@@ -141,14 +142,17 @@ const TableRequirements = () => {
         // The same time as last time, if the restaurant still offers it
         const slots = buildTimeSlots(data.openingTime, data.closingTime);
         const time = slots.find((slot) => slot === last.time) ?? null;
-        let day = getNextOpenDay(data);
-        if (time && isPastSlot(time, day, data.openingTime)) {
-          const tomorrow = new Date();
-          tomorrow.setDate(tomorrow.getDate() + 1);
-          day = getNextOpenDay(data, tomorrow);
-        }
+        // The old date if it's still to come, otherwise today
+        const oldDay = last.date ? new Date(last.date) : new Date();
+        const day = getNextOpenDay(
+          data,
+          oldDay > new Date() ? oldDay : new Date(),
+        );
         setDate(day);
-        setSelectedTime(time);
+        // Already past today? Then the customer picks a new time
+        setSelectedTime(
+          time && !isPastSlot(time, day, data.openingTime) ? time : null,
+        );
         setHasMenu(menu.some((item) => item.isAvailable));
         setIsFavorite(favs.some((f) => f._id === restaurantId));
       } catch (error) {
