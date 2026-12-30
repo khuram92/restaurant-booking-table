@@ -14,6 +14,7 @@ import {
   getBookingStart,
   getCalendarDay,
   getClosedReason,
+  getDayRange,
   isWithinOpeningHours,
   parseTimeToMinutes,
   toDayStart,
@@ -89,11 +90,11 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
         .status(400)
         .json({ message: "This restaurant is not accepting bookings" });
     }
-// Weekly days off and holidays
-const closedReason = getClosedReason(day, restaurant);
-if (closedReason) {
-  return res.status(400).json({ message: closedReason });
-}
+    // Weekly days off and holidays
+    const closedReason = getClosedReason(day, restaurant);
+    if (closedReason) {
+      return res.status(400).json({ message: closedReason });
+    }
     // Opening hours
     if (
       !isWithinOpeningHours(
@@ -317,7 +318,13 @@ export const getRestaurantBookings = async (
     ) {
       filter.status = req.query.status;
     }
-
+    // One day only, e.g. ?date=2027-01-15
+    if (typeof req.query.date === "string") {
+      const day = getCalendarDay(req.query.date);
+      if (!day) return res.status(400).json({ message: "Invalid date" });
+      const { from, to } = getDayRange(day);
+      filter.date = { $gte: from, $lt: to };
+    }
     const bookings = await Booking.find(filter)
       .populate("customer", "firstName lastName phone")
       .populate("restaurant", "name")

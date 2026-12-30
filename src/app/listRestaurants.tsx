@@ -40,7 +40,7 @@ type Restaurant = {
   openingTime?: string;
   closingTime?: string;
   closedWeekdays?: number[];
-closedDates?: string[];
+  closedDates?: string[];
 };
 
 const RATING_OPTIONS = [0, 3, 4, 4.5]; // 0 = any rating
@@ -276,8 +276,7 @@ export default function ListRestaurants() {
       selectedCity === "All" ||
       r.city?.trim().toLowerCase() === selectedCity.toLowerCase();
     const matchesRating = (r.rating || 0) >= minRating;
-    const matchesOpen =
-      !openOnly || isRestaurantOpen(r) === true;
+    const matchesOpen = !openOnly || isRestaurantOpen(r) === true;
 
     return (
       matchesSearch &&
