@@ -2,15 +2,16 @@ import {
   fetchFeaturedRestaurants,
   getEveryRestaurant,
 } from "@/api/restaurantApi";
+import DiscountBadge from "@/components/DiscountBadge";
 import NavigationBar from "@/components/navigationBar";
 import NotificationBell from "@/components/NotificationBell";
 import { NEARBY_KM, withDistance } from "@/utils/distance";
+import { pickSurprise } from "@/utils/pickRestaurants";
 import { useMyLocation } from "@/utils/useMyLocation";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Link, router, useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useCallback, useRef, useState, type ComponentProps } from "react";
-import { pickSurprise } from "@/utils/pickRestaurants";
 import {
   Alert,
   FlatList,
@@ -48,6 +49,9 @@ type Restaurant = {
   closingTime?: string;
   closedWeekdays?: number[];
   closedDates?: string[];
+  discountPercent?: number;
+  discountWeekdays?: number[];
+  discountUntil?: string;
 };
 
 type Profile = { lastName?: string; address?: string; avatar?: string };
@@ -100,7 +104,7 @@ const RestaurantCard = ({
             {item.name?.trim().charAt(0).toUpperCase() || "?"}
           </Text>
         )}
-
+        <DiscountBadge restaurant={item} />
         {item.distance && (
           <View className="absolute bottom-2 right-2 rounded-lg bg-[#143d7b] px-2 py-0.5">
             <Text className="text-xs font-bold text-white">
@@ -212,7 +216,7 @@ export default function Home() {
   const showNearby = async () => {
     if (await findMe()) setActiveTab("Nearby");
   };
-    const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const lastSurprise = useRef<string | null>(null);
 
   const surpriseMe = () => {
@@ -225,7 +229,7 @@ export default function Home() {
     router.push({ pathname: "/bookAtable", params: { id: pick._id } });
   };
   const categories: Category[] = [
-        {
+    {
       label: "Surprise Me",
       icon: "dice-5",
       onPress: surpriseMe,
@@ -238,9 +242,13 @@ export default function Home() {
     {
       label: "Discounts",
       icon: "percent-outline",
-      onPress: () => router.push("/listRestaurants"),
+      onPress: () =>
+        router.push({
+          pathname: "/listRestaurants",
+          params: { show: "discounts" },
+        }),
     },
-        {
+    {
       label: "Popular",
       icon: "fire",
       onPress: () =>
