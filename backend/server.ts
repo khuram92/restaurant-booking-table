@@ -11,7 +11,7 @@ import uploadRoutes from "./routes/uploadRoutes.js"
 import favoriteRoutes from "./routes/favoriteRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import menuRoutes from "./routes/menuRoutes.js";
-
+import directionsRoutes from "./routes/directionsRoutes.js";
 const app = express();
 
 // DB
@@ -31,6 +31,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/notifications", notifictionRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/menu", menuRoutes);
+app.use("/api/directions", directionsRoutes);
 const port = process.env.PORT || 3000;
 
 app.get("/", (req: Request, res: Response) => {
