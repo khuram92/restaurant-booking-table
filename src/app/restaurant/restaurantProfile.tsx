@@ -1,4 +1,6 @@
+import RestaurantForm, { restaurantToForm } from "@/components/RestaurantForm";
 import { isRestaurantOpen } from "@/utils/closedDays";
+import { describeDiscount } from "@/utils/discount";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
@@ -21,7 +23,6 @@ import {
   type NewRestaurant,
   type Restaurant,
 } from "../../api/restaurantApi";
-import RestaurantForm, { restaurantToForm } from "@/components/RestaurantForm";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -39,7 +40,6 @@ const Pill = ({ text }: { text: string }) => (
     <Text className="text-base text-gray-900">{text}</Text>
   </View>
 );
-
 
 const Row = ({
   icon,
@@ -92,9 +92,7 @@ const RestaurantProfile = () => {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
-  const open = restaurant
-    ? isRestaurantOpen(restaurant)
-    : false;
+  const open = restaurant ? isRestaurantOpen(restaurant) : false;
   const cuisines = String(restaurant?.cuisines ?? "")
     .split(/[,|]/)
     .map((c) => c.trim())
@@ -393,7 +391,7 @@ const RestaurantProfile = () => {
             icon="location-outline"
             label="Address "
             value={address}
-           
+
             // onPress={address ? openMaps : undefined}
           />
           <Row
@@ -414,6 +412,13 @@ const RestaurantProfile = () => {
                   ]
                 : []
             }
+          />
+          <Row
+            icon="pricetag-outline"
+            label="Food discount"
+            value={describeDiscount(restaurant) ?? "No discount"}
+            actionIcon="chevron-forward"
+            onPress={() => router.push("/restaurant/restaurantDiscount")}
           />
           <Row
             icon="home-outline"
