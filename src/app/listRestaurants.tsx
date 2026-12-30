@@ -1,11 +1,11 @@
 import { getEveryRestaurant } from "@/api/restaurantApi";
 import { isRestaurantOpen } from "@/utils/closedDays";
+import { sortByPopular } from "@/utils/pickRestaurants";
 import { uniqueNames } from "@/utils/validation";
 import { Ionicons } from "@expo/vector-icons";
-import { Link, router } from "expo-router";
+import { Link, router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
-import { sortByPopular } from "@/utils/pickRestaurants";
 import {
   ActivityIndicator,
   Alert,
@@ -162,6 +162,8 @@ const RestaurantCard = ({
 };
 
 export default function ListRestaurants() {
+  const { sort } = useLocalSearchParams<{ sort?: string }>();
+  const [popularFirst, setPopularFirst] = useState(sort === "popular");
   const [search, setSearch] = useState("");
   const [cuisines, setCuisines] = useState<string[]>(["All"]);
   const [selectedCuisine, setSelectedCuisine] = useState("All");
@@ -289,22 +291,23 @@ export default function ListRestaurants() {
   });
 
   const visibleRestaurants = withDistance(
-    filteredRestaurants,
+    popularFirst ? sortByPopular(filteredRestaurants) : filteredRestaurants,
     myLocation,
     activeTab === "Nearby",
   );
-
   const cities = ["All", ...uniqueNames(restaurants.map((r) => r.city))];
 
   const activeFilters =
     (selectedCity !== "All" ? 1 : 0) +
     (minRating > 0 ? 1 : 0) +
-    (openOnly ? 1 : 0);
+    (openOnly ? 1 : 0) +
+    (popularFirst ? 1 : 0);
 
   const clearFilters = () => {
     setSelectedCity("All");
     setMinRating(0);
     setOpenOnly(false);
+    setPopularFirst(false);
   };
 
   if (loading) {
@@ -324,7 +327,9 @@ export default function ListRestaurants() {
               <Ionicons name="arrow-back" size={24} color="#143d7b" />
             </Pressable>
           </Link>
-          <Text className="text-[#143d7b] font-bold text-3xl">Restaurants</Text>
+          <Text className="text-[#143d7b] font-bold text-3xl">
+            {popularFirst ? "Popular" : "Restaurants"}
+          </Text>
           <NotificationBell
             color="white"
             size={22}
@@ -468,6 +473,22 @@ export default function ListRestaurants() {
 
             <ScrollView showsVerticalScrollIndicator={false}>
               <Text className="mb-2 mt-3 text-base font-bold text-black">
+                Sort by
+              </Text>
+              <View className="flex-row gap-2">
+                <FilterChip
+                  label="Highest rating"
+                  selected={!popularFirst}
+                  onPress={() => setPopularFirst(false)}
+                />
+                <FilterChip
+                  label="Most popular"
+                  selected={popularFirst}
+                  onPress={() => setPopularFirst(true)}
+                />
+              </View>
+
+              <Text className="mb-2 mt-5 text-base font-bold text-black">
                 City
               </Text>
               <View className="flex-row flex-wrap gap-2">
