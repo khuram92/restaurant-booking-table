@@ -176,6 +176,14 @@ export default function BookATable() {
   };
 
   const handleMap = () => {
+    // On our own map if we know the exact place, otherwise search the address
+    if (restaurant?.latitude !== undefined) {
+      router.push({
+        pathname: "/locationPage",
+        params: { directionsTo: id },
+      });
+      return;
+    }
     if (!fullAddress) {
       Alert.alert("No address", "This restaurant hasn't added one yet.");
       return;
