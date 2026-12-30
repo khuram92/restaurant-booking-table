@@ -265,6 +265,39 @@ if (body.closedDates !== undefined) {
   }
   data.closedDates = [...new Set(dates)].sort();
 }
+  // Food discount: 0 = none
+  if (body.discountPercent !== undefined) {
+    const percent = body.discountPercent;
+    if (!Number.isInteger(percent) || percent < 0 || percent > 90) {
+      return { error: "Discount must be a whole number from 0 to 90" };
+    }
+    data.discountPercent = percent;
+  }
+
+  // Days the discount applies: 0 (Sunday) to 6 (Saturday), empty = every day
+  if (body.discountWeekdays !== undefined) {
+    const days = body.discountWeekdays;
+    if (
+      !Array.isArray(days) ||
+      !days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+    ) {
+      return { error: "Invalid discount days" };
+    }
+    data.discountWeekdays = [...new Set(days)];
+  }
+
+  // Last day of the discount, empty = no end date
+  if (body.discountUntil !== undefined) {
+    const until = body.discountUntil;
+    if (
+      typeof until !== "string" ||
+      (until !== "" &&
+        (!/^\d{4}-\d{2}-\d{2}$/.test(until) || getCalendarDay(until) === null))
+    ) {
+      return { error: "Invalid last day for the discount" };
+    }
+    data.discountUntil = until;
+  }
   // Map location: latitude and longitude always come together
   if (body.latitude !== undefined || body.longitude !== undefined) {
     const { latitude, longitude } = body;
