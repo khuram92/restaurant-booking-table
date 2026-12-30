@@ -1,5 +1,6 @@
 import MenuList from "@/components/MenuList";
 import { describeClosedDays } from "@/utils/closedDays";
+import { describeDiscount } from "@/utils/discount";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -220,7 +221,7 @@ export default function BookATable() {
     ? imagesList[currentPhotoIndex % imagesList.length]
     : null;
   const showCover = !!coverUri && failedCover !== coverUri;
-
+  const discount = restaurant ? describeDiscount(restaurant) : null;
   const initial = restaurant?.name?.trim().charAt(0).toUpperCase() || "?";
 
   return (
@@ -303,7 +304,14 @@ export default function BookATable() {
               </Text>
             </View>
           </View>
-
+          {discount && (
+            <View className="mt-4 flex-row items-center rounded-xl bg-green-50 p-3">
+              <Ionicons name="pricetag" size={18} color="#166534" />
+              <Text className="ml-2 flex-1 font-semibold text-green-800">
+                {discount}, when you order in the app
+              </Text>
+            </View>
+          )}
           {/* Quick Actions */}
           <View className="flex-row justify-between mt-6">
             <Pressable
