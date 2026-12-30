@@ -9,6 +9,11 @@ type Tab = { name: string; icon: IconName; route: Href };
 
 const DEFAULT_TABS: Tab[] = [
   {
+    name: "Today",
+    icon: "clipboard-text-clock-outline",
+    route: "/restaurant/restaurantToday",
+  },
+  {
     name: "Bookings",
     icon: "calendar-month",
     route: "/restaurant/restaurantDashboard",
