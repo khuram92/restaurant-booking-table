@@ -9,7 +9,8 @@ import { useMyLocation } from "@/utils/useMyLocation";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Link, router, useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { useCallback, useState, type ComponentProps } from "react";
+import { useCallback, useRef, useState, type ComponentProps } from "react";
+import { pickSurprise } from "@/utils/pickRestaurants";
 import {
   Alert,
   FlatList,
@@ -249,7 +250,7 @@ export default function Home() {
         }),
     },
   ];
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+
   const [featuredRestaurants, setFeaturedRestaurants] = useState<Restaurant[]>(
     [],
   );
