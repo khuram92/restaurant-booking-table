@@ -29,6 +29,7 @@ import {
   type Restaurant,
 } from "../api/restaurantApi";
 import { getClosedReason, getNextOpenDay } from "../utils/closedDays";
+import { getDiscountPercent } from "../utils/discount";
 
 const TOKEN_KEY = "authToken"; // same key used in index.tsx and bookingApi.ts
 
@@ -146,6 +147,10 @@ const TableRequirements = () => {
     [restaurant],
   );
   const closedReason = restaurant ? getClosedReason(date, restaurant) : null;
+  const discountPercent =
+    restaurant && hasMenu && !closedReason
+      ? getDiscountPercent(date, restaurant)
+      : 0;
   // Is this slot already in the past? Only matters when the chosen date is today.
   const isSlotPast = (time: string) => {
     if (date.toDateString() !== new Date().toDateString()) return false;
@@ -372,7 +377,14 @@ const TableRequirements = () => {
             />
           )}
         </View>
-
+        {discountPercent > 0 && (
+          <View className="mb-4 flex-row items-center rounded-lg bg-green-50 p-3">
+            <Ionicons name="pricetag" size={18} color="#166534" />
+            <Text className="ml-2 flex-1 font-semibold text-green-800">
+              {discountPercent}% off food ordered in the app on this day
+            </Text>
+          </View>
+        )}
         {/* Time Selection */}
         <Text className="text-[#143d7b] font-bold text-xl">
           Select Timings:
