@@ -5,6 +5,7 @@ import {
 } from "@/api/bookingApi";
 import { formatPrice } from "@/api/menuApi";
 import { getMyRestaurant, type Restaurant } from "@/api/restaurantApi";
+import { getBookingCode } from "@/utils/booking";
 import { toDateString } from "@/utils/closedDays";
 import {
   getDishTotals,
@@ -14,7 +15,7 @@ import {
 } from "@/utils/today";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -25,17 +26,38 @@ import {
   Text,
   View,
 } from "react-native";
+import { Searchbar } from "react-native-paper";
 
 const POLL_MS = 15000;
 
 const STATUS: Record<string, { label: string; box: string; text: string }> = {
   pending: { label: "Waiting", box: "bg-yellow-100", text: "text-yellow-800" },
-  confirmed: { label: "Confirmed", box: "bg-green-100", text: "text-green-800" },
+  confirmed: {
+    label: "Confirmed",
+    box: "bg-green-100",
+    text: "text-green-800",
+  },
   completed: { label: "Completed", box: "bg-blue-100", text: "text-blue-800" },
+  rejected: { label: "Rejected", box: "bg-red-100", text: "text-red-800" },
+  cancelled: { label: "Cancelled", box: "bg-gray-200", text: "text-gray-700" },
 };
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong.";
+
+const newestFirst = (bookings: Booking[]) =>
+  [...bookings].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+// "KAR#A1B2C3", "kar a1b2c3" and "a1b2" all find the same order
+const simplify = (text: string) =>
+  text.replace(/[^a-z0-9]/gi, "").toUpperCase();
+
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
 
 const addDays = (day: Date, count: number) =>
   new Date(day.getFullYear(), day.getMonth(), day.getDate() + count);
@@ -50,6 +72,29 @@ const Stat = ({ label, value }: { label: string; value: string }) => (
     </Text>
     <Text className="mt-0.5 text-sm text-gray-700">{label}</Text>
   </View>
+);
+
+const SortButton = ({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) => (
+  <Pressable
+    onPress={onPress}
+    hitSlop={6}
+    accessibilityRole="button"
+    accessibilityState={{ selected }}
+    className={`ml-2 rounded-full px-4 py-2 ${
+      selected ? "bg-[#143d7b]" : "bg-gray-100"
+    }`}>
+    <Text className={selected ? "font-semibold text-white" : "text-black"}>
+      {label}
+    </Text>
+  </Pressable>
 );
 
 const DishRow = ({ dish }: { dish: DishTotal }) => (
@@ -68,12 +113,14 @@ const DishRow = ({ dish }: { dish: DishTotal }) => (
 
 const BookingCard = ({
   booking,
+  showDate,
   busy,
   onConfirm,
   onReject,
   onComplete,
 }: {
   booking: Booking;
+  showDate: boolean;
   busy: boolean;
   onConfirm: () => void;
   onReject: () => void;
@@ -96,9 +143,15 @@ const BookingCard = ({
   return (
     <View className="mb-3 rounded-2xl border border-gray-200 bg-white p-4">
       <View className="flex-row items-center">
-        <Text className="flex-1 text-xl font-bold text-[#143d7b]">
-          {booking.time}
-        </Text>
+        <View className="flex-1">
+          <Text className="text-xl font-bold text-[#143d7b]">
+            {showDate && `${formatDate(booking.date)}, `}
+            {booking.time}
+          </Text>
+          <Text className="text-sm text-gray-700">
+            {getBookingCode(booking)}
+          </Text>
+        </View>
         <View className={`rounded-full px-3 py-1 ${status.box}`}>
           <Text className={`text-sm font-bold ${status.text}`}>
             {status.label}
@@ -184,6 +237,14 @@ export default function RestaurantToday() {
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [byTime, setByTime] = useState(false); // false = newest order first
+
+  // Searching looks through every day, not only the one on screen
+  const [search, setSearch] = useState("");
+  const [everyBooking, setEveryBooking] = useState<Booking[] | null>(null);
+  const [searchError, setSearchError] = useState("");
+  const query = simplify(search);
+  const searching = query.length > 0;
 
   const load = useCallback(async () => {
     try {
@@ -208,9 +269,23 @@ export default function RestaurantToday() {
     }, [load]),
   );
 
+  const loadEvery = useCallback(async () => {
+    try {
+      setSearchError("");
+      setEveryBooking(await getRestaurantBookings());
+    } catch (e) {
+      setSearchError(errorText(e));
+    }
+  }, []);
+
+  // Get the latest orders each time a search starts
+  useEffect(() => {
+    if (searching) void loadEvery();
+  }, [searching, loadEvery]);
+
   const onRefresh = async () => {
     setRefreshing(true);
-    await load();
+    await (searching ? loadEvery() : load());
     setRefreshing(false);
   };
 
@@ -221,15 +296,13 @@ export default function RestaurantToday() {
     try {
       setBusyId(booking._id);
       await updateBookingStatus(booking._id, status);
+      const update = (list: Booking[]) =>
+        list.map((b) => (b._id === booking._id ? { ...b, status } : b));
       setLoaded(
         (current) =>
-          current && {
-            ...current,
-            bookings: current.bookings.map((b) =>
-              b._id === booking._id ? { ...b, status } : b,
-            ),
-          },
+          current && { ...current, bookings: update(current.bookings) },
       );
+      setEveryBooking((current) => current && update(current));
     } catch (e) {
       Alert.alert("Could not update the booking", errorText(e));
     } finally {
@@ -251,14 +324,16 @@ export default function RestaurantToday() {
   const ready = restaurant && loaded?.day === toDateString(day);
 
   // Rejected and cancelled bookings aren't coming
-  const bookings = ready
-    ? sortByTime(
-        loaded.bookings.filter(
-          (b) => b.status !== "rejected" && b.status !== "cancelled",
-        ),
-        restaurant,
+  const coming = ready
+    ? loaded.bookings.filter(
+        (b) => b.status !== "rejected" && b.status !== "cancelled",
       )
     : [];
+  const bookings =
+    byTime && restaurant ? sortByTime(coming, restaurant) : newestFirst(coming);
+  const results = newestFirst(everyBooking ?? []).filter((b) =>
+    simplify(getBookingCode(b)).includes(query),
+  );
   const dishes = getDishTotals(bookings);
   const guests = bookings.reduce((sum, b) => sum + b.guests, 0);
   const food = bookings.reduce((sum, b) => sum + (b.foodTotal ?? 0), 0);
@@ -272,40 +347,90 @@ export default function RestaurantToday() {
           ? "Yesterday"
           : day.toLocaleDateString("en-US", { weekday: "long" });
 
+  const renderBooking = (booking: Booking) => (
+    <BookingCard
+      key={booking._id}
+      booking={booking}
+      showDate={searching}
+      busy={busyId === booking._id}
+      onConfirm={() => void changeStatus(booking, "confirmed")}
+      onReject={() => confirmReject(booking)}
+      onComplete={() => void changeStatus(booking, "completed")}
+    />
+  );
+
   return (
     <View className="flex-1 bg-white px-4 pt-14">
-      <View className="mb-3 flex-row items-center">
-        <Pressable
-          onPress={() => setOffset((o) => o - 1)}
-          accessibilityRole="button"
-          accessibilityLabel="Previous day"
-          className="h-11 w-11 items-center justify-center rounded-full bg-blue-50">
-          <Ionicons name="chevron-back" size={22} color="#143d7b" />
-        </Pressable>
-        <Pressable
-          onPress={() => setOffset(0)}
-          accessibilityRole="button"
-          accessibilityLabel="Go to today"
-          className="flex-1 items-center">
-          <Text className="text-2xl font-bold text-[#143d7b]">{title}</Text>
-          <Text className="text-sm text-gray-700">
-            {day.toLocaleDateString("en-US", {
-              weekday: "short",
-              month: "short",
-              day: "numeric",
-            })}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => setOffset((o) => o + 1)}
-          accessibilityRole="button"
-          accessibilityLabel="Next day"
-          className="h-11 w-11 items-center justify-center rounded-full bg-blue-50">
-          <Ionicons name="chevron-forward" size={22} color="#143d7b" />
-        </Pressable>
-      </View>
+      <Searchbar
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Search order number"
+        autoCapitalize="characters"
+        autoCorrect={false}
+        elevation={0}
+        style={{
+          backgroundColor: "#f3f4f6",
+          borderRadius: 28,
+          marginBottom: 12,
+        }}
+      />
 
-      {ready ? (
+      {!searching && (
+        <View className="mb-3 flex-row items-center">
+          <Pressable
+            onPress={() => setOffset((o) => o - 1)}
+            accessibilityRole="button"
+            accessibilityLabel="Previous day"
+            className="h-11 w-11 items-center justify-center rounded-full bg-blue-50">
+            <Ionicons name="chevron-back" size={22} color="#143d7b" />
+          </Pressable>
+          <Pressable
+            onPress={() => setOffset(0)}
+            accessibilityRole="button"
+            accessibilityLabel="Go to today"
+            className="flex-1 items-center">
+            <Text className="text-2xl font-bold text-[#143d7b]">{title}</Text>
+            <Text className="text-sm text-gray-700">
+              {day.toLocaleDateString("en-US", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+              })}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setOffset((o) => o + 1)}
+            accessibilityRole="button"
+            accessibilityLabel="Next day"
+            className="h-11 w-11 items-center justify-center rounded-full bg-blue-50">
+            <Ionicons name="chevron-forward" size={22} color="#143d7b" />
+          </Pressable>
+        </View>
+      )}
+
+      {searching ? (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: 24 }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }>
+          {searchError ? (
+            <Text className="rounded-lg bg-red-50 p-3 text-red-800">
+              {searchError} Pull down to try again.
+            </Text>
+          ) : !everyBooking ? (
+            <ActivityIndicator className="pt-20" color="#143d7b" />
+          ) : results.length > 0 ? (
+            results.map(renderBooking)
+          ) : (
+            <Text className="pt-20 text-center text-base text-gray-700">
+              No order with this number.
+            </Text>
+          )}
+        </ScrollView>
+      ) : ready ? (
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}
@@ -337,19 +462,22 @@ export default function RestaurantToday() {
 
           {bookings.length > 0 ? (
             <>
-              <Text className="mb-2 text-lg font-bold text-black">
-                Bookings
-              </Text>
-              {bookings.map((booking) => (
-                <BookingCard
-                  key={booking._id}
-                  booking={booking}
-                  busy={busyId === booking._id}
-                  onConfirm={() => void changeStatus(booking, "confirmed")}
-                  onReject={() => confirmReject(booking)}
-                  onComplete={() => void changeStatus(booking, "completed")}
+              <View className="mb-3 flex-row items-center">
+                <Text className="flex-1 text-lg font-bold text-black">
+                  Bookings
+                </Text>
+                <SortButton
+                  label="Newest"
+                  selected={!byTime}
+                  onPress={() => setByTime(false)}
                 />
-              ))}
+                <SortButton
+                  label="By time"
+                  selected={byTime}
+                  onPress={() => setByTime(true)}
+                />
+              </View>
+              {bookings.map(renderBooking)}
             </>
           ) : (
             <View className="items-center pt-20">

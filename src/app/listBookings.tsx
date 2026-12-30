@@ -1,3 +1,5 @@
+import NavigationBar from "@/components/navigationBar";
+import NotificationBell from "@/components/NotificationBell";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, router, useFocusEffect } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
@@ -13,9 +15,8 @@ import {
 } from "react-native";
 import { getMyBookings, type Booking } from "../api/bookingApi";
 import { resolveImageUrl } from "../api/restaurantApi";
+import { bookAgain, canBookAgain } from "../utils/bookAgain";
 import { getBookingCode } from "../utils/booking";
-import NavigationBar from "@/components/navigationBar";
-import NotificationBell from "@/components/NotificationBell";
 
 type Filter = "all" | Booking["status"];
 
@@ -81,9 +82,7 @@ const InfoColumn = ({
 }) => (
   <View className="flex-1 items-center">
     <Ionicons name={icon} size={24} color="blue" />
-    <Text className="mt-2 text-[10px] tracking-widest text-black">
-      {label}
-    </Text>
+    <Text className="mt-2 text-[10px] tracking-widest text-black">{label}</Text>
     <Text
       numberOfLines={1}
       adjustsFontSizeToFit
@@ -193,6 +192,15 @@ const BookingCard = ({ item }: { item: Booking }) => {
           className="rounded-lg bg-blue-700 px-5 py-3">
           <Text className="font-bold text-white">View Details</Text>
         </Pressable>
+        {canBookAgain(item) && (
+          <Pressable
+            onPress={() => bookAgain(item)}
+            accessibilityRole="button"
+            className="mt-3 flex-row items-center justify-center rounded-lg border border-blue-700 py-3">
+            <Ionicons name="repeat" size={18} color="#1d4ed8" />
+            <Text className="ml-2 font-bold text-blue-700">Book Again</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
