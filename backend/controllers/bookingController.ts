@@ -143,7 +143,7 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
     if ("error" in order) {
       return res.status(400).json({ message: order.error });
     }
-        // The discount for the day of the visit
+    // The discount for the day of the visit
     const discountPercent =
       order.items.length > 0 ? getDiscountPercent(day, restaurant) : 0;
     const { foodDiscount, foodTotal } = applyDiscount(
@@ -194,7 +194,9 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
       floor: String(floor).trim(),
       request: request?.trim() || undefined,
       items: order.items,
-      foodTotal: order.foodTotal,
+      discountPercent,
+      foodDiscount,
+      foodTotal,
     });
     if (restaurant.availableSeats) {
       const taken = await getSeatsTaken(restaurant, start, booking._id);
@@ -212,7 +214,7 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
       date: bookingDate,
       time: bookingTime,
       guests: guestCount,
-      foodTotal: order.foodTotal,
+      foodTotal,
     });
     const populated = await booking.populate(
       "restaurant",
