@@ -45,6 +45,9 @@ export interface Restaurant {
   closingTime: string;
   closedWeekdays?: number[]; // 0 = Sunday
   closedDates?: string[]; // "YYYY-MM-DD"
+  discountPercent?: number; // off food, 0 = none
+  discountWeekdays?: number[]; // 0 = Sunday, empty = every day
+  discountUntil?: string; // "YYYY-MM-DD", empty = no end date
   rating: number;
   reviewCount: number;
   floorNumbers: string[];
