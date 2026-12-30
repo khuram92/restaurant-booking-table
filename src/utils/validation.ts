@@ -15,7 +15,6 @@ export const parseTimeToMinutes = (value?: string): number | null => {
   return hours * 60 + minutes;
 };
 
-
 /** Is a restaurant open right now? null if its hours are missing. Handles closing after midnight. */
 export const isOpenNow = (
   opening?: string,
