@@ -56,7 +56,10 @@ const DishRow = ({ item }: { item: OrderItem }) => (
 export default function FoodOrder({
   booking,
 }: {
-  booking: Pick<Booking, "items" | "foodTotal">;
+  booking: Pick<
+    Booking,
+    "items" | "foodTotal" | "foodDiscount" | "discountPercent"
+  >;
 }) {
   const items = booking.items ?? [];
   if (items.length === 0) return null;
@@ -80,6 +83,16 @@ export default function FoodOrder({
           <DishRow key={item.menuItem} item={item} />
         ))}
       </View>
+      {!!booking.foodDiscount && (
+        <View className="flex-row justify-between border-t border-gray-100 px-4 py-3">
+          <Text className="text-base text-green-800">
+            Discount ({booking.discountPercent}%)
+          </Text>
+          <Text className="text-base font-semibold text-green-800">
+            - {formatPrice(booking.foodDiscount)}
+          </Text>
+        </View>
+      )}
 
       <View className="flex-row items-center justify-between bg-blue-50 px-4 py-3">
         <View>
