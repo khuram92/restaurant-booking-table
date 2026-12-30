@@ -339,8 +339,10 @@ export default function LocationPage() {
     }
   };
 
-  // Move to the customer as soon as we know where they are
+  const movedToMe = useRef(false);
   useEffect(() => {
+    if (!myLocation || movedToMe.current) return;
+    movedToMe.current = true;
     if (!myLocation) return;
     cameraRef.current?.flyTo({
       center: [myLocation.longitude, myLocation.latitude],

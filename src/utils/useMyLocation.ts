@@ -1,40 +1,45 @@
 import * as Location from "expo-location";
-import { useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { Alert } from "react-native";
-import { getCurrentLocation, type Coordinates } from "./location";
+import {
+  getSharedLocation,
+  subscribeToLocation,
+  updateSharedLocation,
+} from "./sharedLocation";
 
-/** The customer's location. Only asks for permission when findMe() is called. */
+// Already allowed before? Then find the phone quietly, without a popup
+const updateQuietly = async () => {
+  try {
+    const { granted } = await Location.getForegroundPermissionsAsync();
+    if (granted) await updateSharedLocation();
+  } catch {
+    // No location: the app still works, just without distances
+  }
+};
+
+/** The customer's location, the same on every screen. Only findMe() asks for permission. */
 export const useMyLocation = () => {
-  const [myLocation, setMyLocation] = useState<Coordinates | null>(null);
+  const myLocation = useSyncExternalStore(
+    subscribeToLocation,
+    getSharedLocation,
+    getSharedLocation,
+  );
   const [locating, setLocating] = useState(false);
 
-  // Already allowed before? Then get it quietly, without a popup
-  useEffect(() => {
-    let active = true;
-
-    const load = async () => {
-      try {
-        const { granted } = await Location.getForegroundPermissionsAsync();
-        if (!granted) return;
-        const here = await getCurrentLocation();
-        if (active) setMyLocation(here);
-      } catch {
-        // No location: the app still works, just without distances
-      }
-    };
-    void load();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  // Every time the screen opens or comes back
+  useFocusEffect(
+    useCallback(() => {
+      void updateQuietly();
+    }, []),
+  );
 
   /** Returns true if we know where the customer is. */
   const findMe = async (): Promise<boolean> => {
-    if (myLocation) return true;
+    if (getSharedLocation()) return true;
     try {
       setLocating(true);
-      setMyLocation(await getCurrentLocation());
+      await updateSharedLocation();
       return true;
     } catch (error) {
       Alert.alert(
