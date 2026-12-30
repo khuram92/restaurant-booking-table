@@ -20,11 +20,9 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Keyboard,
-  Linking,
   Pressable,
   Text,
   useWindowDimensions,
@@ -132,11 +130,7 @@ const PlaceCard = ({ place, width }: { place: Place; width: number }) => {
   const open = isRestaurantOpen(place);
 
   const openDirections = () =>
-    Linking.openURL(
-      `https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`,
-    ).catch(() =>
-      Alert.alert("Could not open directions", "Please try again."),
-    );
+    router.push({ pathname: "/directions", params: { id: place._id } });
 
   return (
     <Pressable
