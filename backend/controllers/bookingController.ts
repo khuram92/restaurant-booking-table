@@ -20,6 +20,7 @@ import {
   toDayStart,
 } from "../utils/bookingTime.js";
 import { getSeatsTaken } from "../utils/capacity.js";
+import { applyDiscount, getDiscountPercent } from "../utils/discount.js";
 import { readFoodOrder } from "../utils/foodOrder.js";
 import { getParam } from "../utils/validation.js";
 
@@ -142,14 +143,22 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
     if ("error" in order) {
       return res.status(400).json({ message: order.error });
     }
+        // The discount for the day of the visit
+    const discountPercent =
+      order.items.length > 0 ? getDiscountPercent(day, restaurant) : 0;
+    const { foodDiscount, foodTotal } = applyDiscount(
+      order.foodTotal,
+      discountPercent,
+    );
     // The customer must pay the total they saw, so stop if a price has changed
     if (
       order.items.length > 0 &&
       req.body.foodTotal !== undefined &&
-      req.body.foodTotal !== order.foodTotal
+      req.body.foodTotal !== foodTotal
     ) {
       return res.status(409).json({
-        message: "Some prices have changed. Please check your order again.",
+        message:
+          "Some prices or discounts have changed. Please check your order again.",
       });
     }
     // Per time-slot capacity (0 / unset availableSeats = no limit, as before)
