@@ -36,7 +36,9 @@ export type Booking = {
   quantity: number;
   image?: string;
 }[];
-  foodTotal?: number;
+  discountPercent?: number;
+  foodDiscount?: number; 
+  foodTotal?: number; 
   status: "pending" | "confirmed" | "rejected" | "completed" | "cancelled";
   createdAt: string;
 };
