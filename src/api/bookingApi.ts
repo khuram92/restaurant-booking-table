@@ -16,6 +16,7 @@ type PopulatedCustomer = {
   _id: string;
   firstName?: string;
   lastName?: string;
+  phone?: string;
 };
 
 export type Booking = {
@@ -127,9 +128,14 @@ export const cancelBooking = async (bookingId: string) => {
 // Bookings made at the logged-in owner's restaurants
 export const getRestaurantBookings = async (
   status?: Booking["status"],
+  date?: string, // "YYYY-MM-DD", one day only
 ): Promise<Booking[]> => {
   const headers = await getAuthHeaders();
-  const query = status ? `?status=${status}` : "";
+  const filters = [
+    ...(status ? [`status=${status}`] : []),
+    ...(date ? [`date=${date}`] : []),
+  ];
+  const query = filters.length ? `?${filters.join("&")}` : "";
 
   const response = await fetchWithTimeout(
     `${API_URL}/bookings/restaurant${query}`,
