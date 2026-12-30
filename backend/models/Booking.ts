@@ -18,6 +18,8 @@ export interface IBooking extends Document {
   request?: string;
   floor: string;
   items: IOrderItem[];
+  discountPercent: number;
+  foodDiscount: number;
   foodTotal: number;
 
   status: "pending" | "confirmed" | "rejected" | "completed" | "cancelled";
@@ -52,6 +54,8 @@ const bookingSchema = new Schema<IBooking>(
     request: { type: String, maxlength: 1000 },
     floor: { type: String }, // enforced in createBooking; older bookings may lack it
     items: { type: [orderItemSchema], default: [] }, // food ordered in advance
+    discountPercent: { type: Number, default: 0, min: 0 },
+    foodDiscount: { type: Number, default: 0, min: 0 }, // rupees taken off
     foodTotal: { type: Number, default: 0, min: 0 },
     status: {
       type: String,
