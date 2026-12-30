@@ -1,4 +1,4 @@
-import { loginUser } from "@/api/authApi";
+import { getMe, loginUser } from "@/api/authApi";
 import { getMyRestaurant } from "@/api/restaurantApi";
 import { FontAwesome, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -31,6 +31,19 @@ export default function App() {
         const userRole = await SecureStore.getItemAsync("userRole");
 
         if (token && rememberPreference === "true") {
+          
+          const expired = await getMe(token).then(
+            () => false,
+            (err) =>
+              err instanceof Error && err.message.startsWith("Not authorized"),
+          );
+          if (expired) {
+            await SecureStore.deleteItemAsync("authToken");
+            await SecureStore.deleteItemAsync("rememberMePreference");
+            await SecureStore.deleteItemAsync("userRole");
+            setError("Your login has expired. Please log in again.");
+            return;
+          }
           if (userRole === "admin" || userRole === "Admin") {
             router.replace("/admin/adminDashboard");
           } else if (userRole === "restaurant" || userRole === "Restaurant") {

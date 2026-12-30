@@ -1,5 +1,7 @@
 import { formatPrice, getMenu, type MenuItem } from "@/api/menuApi";
+import { getRestaurantById } from "@/api/restaurantApi";
 import MenuList from "@/components/MenuList";
+import { getDiscountPercent } from "@/utils/discount";
 import { getOrder, type FoodQuantities } from "@/utils/foodOrder";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
@@ -16,22 +18,30 @@ const MAX_QUANTITY = 100; // same limit as the server
 
 export default function ChooseFood() {
   // Everything chosen on the booking screen, passed on to the confirmation
-  const booking = useLocalSearchParams<{ restaurantId: string }>();
-  const { restaurantId } = booking;
+  const booking = useLocalSearchParams<{
+    restaurantId: string;
+    date: string;
+  }>();
+  const { restaurantId, date } = booking;
 
   const [menu, setMenu] = useState<MenuItem[] | null>(null); // null = not loaded
+  const [discountPercent, setDiscountPercent] = useState(0);
   const [failed, setFailed] = useState(false);
   const [quantities, setQuantities] = useState<FoodQuantities>({});
 
   const load = useCallback(async () => {
     try {
       setFailed(false);
-      const items = await getMenu(restaurantId);
+      const [items, restaurant] = await Promise.all([
+        getMenu(restaurantId),
+        getRestaurantById(restaurantId),
+      ]);
+      setDiscountPercent(getDiscountPercent(new Date(date), restaurant));
       setMenu(items.filter((item) => item.isAvailable));
     } catch {
       setFailed(true);
     }
-  }, [restaurantId]);
+  }, [restaurantId, date]);
 
   useEffect(() => {
     void load();
@@ -43,7 +53,7 @@ export default function ChooseFood() {
       [id]: Math.min(MAX_QUANTITY, Math.max(0, (current[id] ?? 0) + by)),
     }));
 
-  const order = getOrder(menu ?? [], quantities);
+  const order = getOrder(menu ?? [], quantities, discountPercent);
 
   const goOn = () =>
     router.push({
@@ -111,6 +121,14 @@ export default function ChooseFood() {
         Optional. Your food will be ready when you arrive, and you pay at the
         restaurant.
       </Text>
+      {discountPercent > 0 && (
+        <View className="mb-4 flex-row items-center rounded-lg bg-green-50 p-3">
+          <Ionicons name="pricetag" size={18} color="#166534" />
+          <Text className="ml-2 flex-1 font-semibold text-green-800">
+            {discountPercent}% off all food on this day
+          </Text>
+        </View>
+      )}
 
       {menu ? (
         <ScrollView
@@ -144,6 +162,12 @@ export default function ChooseFood() {
               {order.count} {order.count === 1 ? "item" : "items"}
             </Text>
             <Text className="text-base font-bold text-[#143d7b]">
+              {order.discount > 0 && (
+                <Text className="font-normal text-gray-600 line-through">
+                  {formatPrice(order.subtotal)}
+                </Text>
+              )}
+              {order.discount > 0 && "  "}
               {formatPrice(order.total)}
             </Text>
           </View>
