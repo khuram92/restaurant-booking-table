@@ -16,7 +16,7 @@ import { cancelBooking, getMyBookings, type Booking } from "../api/bookingApi";
 import { getRestaurantById, type Restaurant } from "../api/restaurantApi";
 import { getMyReviews, type Review } from "../api/reviewApi";
 import { getBookingCode } from "../utils/booking";
-
+import { bookAgain, canBookAgain } from "../utils/bookAgain";
 type IconName = keyof typeof Ionicons.glyphMap;
 
 type StatusConfig = {
@@ -445,7 +445,17 @@ const BookingDetails = () => {
                 </Text>
               </Pressable>
             )}
-
+            {canBookAgain(booking) && (
+              <Pressable
+                onPress={() => bookAgain(booking)}
+                accessibilityRole="button"
+                className="mb-3 flex-row items-center justify-center rounded-full bg-[#143d7b] py-4">
+                <Ionicons name="repeat" size={20} color="white" />
+                <Text className="ml-2 text-lg font-bold text-white">
+                  Book Again
+                </Text>
+              </Pressable>
+            )}
             {config.canCancel && (
               <Pressable
                 onPress={handleCancel}

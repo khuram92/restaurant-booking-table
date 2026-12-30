@@ -14,7 +14,7 @@ import {
   View,
 } from "react-native";
 
-const MAX_QUANTITY = 100; // same limit as the server
+const MAX_QUANTITY = 100; 
 
 export default function ChooseFood() {
   // Everything chosen on the booking screen, passed on to the confirmation
