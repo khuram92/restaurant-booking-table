@@ -541,7 +541,12 @@ export default function Home() {
                       </Text>
                     </Pressable>
                   </View>
-                  <Link href="/listRestaurants" asChild>
+                  <Link
+                    href={{
+                      pathname: "/listRestaurants",
+                      params: activeTab === "Nearby" ? { tab: "nearby" } : {},
+                    }}
+                    asChild>
                     <Pressable className="flex-row items-center">
                       <Text className="mr-1 text-[#143d7b] text-lg">
                         See All
