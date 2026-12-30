@@ -6,6 +6,7 @@ import {
   type Restaurant,
 } from "@/api/restaurantApi";
 import NotificationBell from "@/components/NotificationBell";
+import { getDiscountPercent } from "@/utils/discount";
 import { getOrder, parseFood } from "@/utils/foodOrder";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
@@ -40,7 +41,9 @@ const BookingConfirmation = () => {
   const [menu, setMenu] = useState<MenuItem[]>([]);
 
   const quantities = parseFood(food);
-  const order = getOrder(menu, quantities);
+  const discountPercent =
+    restaurant && date ? getDiscountPercent(new Date(date), restaurant) : 0;
+  const order = getOrder(menu, quantities, discountPercent);
   const wanted = Object.values(quantities).filter((q) => q > 0).length;
   const hasFood = wanted > 0;
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
@@ -138,10 +141,12 @@ const BookingConfirmation = () => {
         "Booking Failed",
         error instanceof Error ? error.message : "Something went wrong.",
       );
-      // A price or dish may have changed, so show the latest menu
       if (hasFood)
-        getMenu(restaurantId)
-          .then(setMenu)
+        Promise.all([getMenu(restaurantId), getRestaurantById(restaurantId)])
+          .then(([dishes, latest]) => {
+            setMenu(dishes);
+            setRestaurant(latest);
+          })
           .catch(() => {});
     } finally {
       setLoading(false);
@@ -328,6 +333,16 @@ const BookingConfirmation = () => {
               <Text className="mt-1 text-sm text-red-700">
                 Some dishes are no longer available and were removed.
               </Text>
+            )}
+            {order.discount > 0 && (
+              <View className="mt-1 flex-row justify-between">
+                <Text className="text-green-800">
+                  Discount ({discountPercent}%)
+                </Text>
+                <Text className="text-green-800">
+                  - {formatPrice(order.discount)}
+                </Text>
+              </View>
             )}
             <View className="mt-2 flex-row justify-between border-t border-gray-300 pt-2">
               <Text className="font-bold text-black">
