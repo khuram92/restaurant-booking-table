@@ -2,7 +2,7 @@ import { formatPrice, getMenu, type MenuItem } from "@/api/menuApi";
 import { getRestaurantById } from "@/api/restaurantApi";
 import MenuList from "@/components/MenuList";
 import { getDiscountPercent } from "@/utils/discount";
-import { getOrder, type FoodQuantities } from "@/utils/foodOrder";
+import { getOrder, parseFood, type FoodQuantities } from "@/utils/foodOrder";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -21,13 +21,16 @@ export default function ChooseFood() {
   const booking = useLocalSearchParams<{
     restaurantId: string;
     date: string;
+    food?: string;
   }>();
   const { restaurantId, date } = booking;
 
   const [menu, setMenu] = useState<MenuItem[] | null>(null); // null = not loaded
   const [discountPercent, setDiscountPercent] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [quantities, setQuantities] = useState<FoodQuantities>({});
+  const [quantities, setQuantities] = useState<FoodQuantities>(() =>
+    parseFood(booking.food),
+  );
 
   const load = useCallback(async () => {
     try {
@@ -55,11 +58,20 @@ export default function ChooseFood() {
 
   const order = getOrder(menu ?? [], quantities, discountPercent);
 
-  const goOn = () =>
+  const someMissing =
+    menu !== null &&
+    Object.values(parseFood(booking.food)).filter((q) => q > 0).length >
+      getOrder(menu, parseFood(booking.food)).lines.length;
+
+  const goOn = () => {
+    const food = Object.fromEntries(
+      order.lines.map((line) => [line.item._id, line.quantity]),
+    );
     router.push({
       pathname: "/bookingConfirmation",
-      params: { ...booking, food: JSON.stringify(quantities) },
+      params: { ...booking, food: JSON.stringify(food) },
     });
+  };
 
   const renderStepper = (item: MenuItem) => {
     const quantity = quantities[item._id] ?? 0;
@@ -129,7 +141,11 @@ export default function ChooseFood() {
           </Text>
         </View>
       )}
-
+      {someMissing && (
+        <Text className="mb-4 rounded-lg bg-yellow-50 p-3 text-yellow-900">
+          Some dishes from your last order aren't available now.
+        </Text>
+      )}
       {menu ? (
         <ScrollView
           className="flex-1"
