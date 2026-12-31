@@ -230,6 +230,7 @@ const BookingCard = ({
 export default function RestaurantToday() {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [offset, setOffset] = useState(0); // 0 = today, 1 = tomorrow
+    const [now, setNow] = useState(() => new Date()); // moves on while the screen is open
   const [loaded, setLoaded] = useState<{
     day: string;
     bookings: Booking[];
@@ -260,15 +261,17 @@ export default function RestaurantToday() {
     }
   }, [offset]);
 
-  // Load when the screen opens, then check for changes while it stays open
-  useFocusEffect(
+    useFocusEffect(
     useCallback(() => {
-      void load();
-      const interval = setInterval(() => void load(), POLL_MS);
+      const update = () => {
+        setNow(new Date());
+        void load();
+      };
+      update();
+      const interval = setInterval(update, POLL_MS);
       return () => clearInterval(interval);
     }, [load]),
   );
-
   const loadEvery = useCallback(async () => {
     try {
       setSearchError("");
@@ -320,7 +323,7 @@ export default function RestaurantToday() {
       },
     ]);
 
-  const day = addDays(getWorkingDay(restaurant ?? {}), offset);
+    const day = addDays(getWorkingDay(restaurant ?? {}, now), offset);
   const ready = restaurant && loaded?.day === toDateString(day);
 
   // Rejected and cancelled bookings aren't coming
