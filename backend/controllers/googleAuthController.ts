@@ -39,52 +39,52 @@ const logIn = async (user: IUser) => {
  * needsPassword - the email has an account that isn't connected yet
  * needsDetails  - new person: the app asks for phone, date of birth and role
  */
-// export const googleLogin = async (req: Request, res: Response) => {
-//   try {
-//     const { idToken, password } = req.body ?? {};
-//     const google = await readGoogleToken(idToken);
-//     if (!google) return res.status(401).json({ message: GOOGLE_FAILED });
+export const googleLogin = async (req: Request, res: Response) => {
+  try {
+    const { idToken, password } = req.body ?? {};
+    const google = await readGoogleToken(idToken);
+    if (!google) return res.status(401).json({ message: GOOGLE_FAILED });
 
-//     const connected = await User.findOne({ googleId: google.googleId });
-//     if (connected) return res.status(200).json(await logIn(connected));
+    const connected = await User.findOne({ googleId: google.googleId });
+    if (connected) return res.status(200).json(await logIn(connected));
 
-//     const existing = await User.findOne({ email: google.email });
-//     if (!existing) {
-//       return res.status(200).json({
-//         status: "needsDetails",
-//         email: google.email,
-//         firstName: google.firstName,
-//         lastName: google.lastName,
-//       });
-//     }
+    const existing = await User.findOne({ email: google.email });
+    if (!existing) {
+      return res.status(200).json({
+        status: "needsDetails",
+        email: google.email,
+        firstName: google.firstName,
+        lastName: google.lastName,
+      });
+    }
 
-//     if (existing.googleId) {
-//       return res.status(409).json({
-//         message: "This email is connected to another Google account.",
-//       });
-//     }
+    if (existing.googleId) {
+      return res.status(409).json({
+        message: "This email is connected to another Google account.",
+      });
+    }
 
-//     // Signup doesn't check that an email is real, so the owner proves it once
-//     if (password === undefined) {
-//       return res
-//         .status(200)
-//         .json({ status: "needsPassword", email: google.email });
-//     }
-//     if (
-//       typeof password !== "string" ||
-//       !(await existing.comparePassword(password))
-//     ) {
-//       return res.status(401).json({ message: "Incorrect password" });
-//     }
+    // Signup doesn't check that an email is real, so the owner proves it once
+    if (password === undefined) {
+      return res
+        .status(200)
+        .json({ status: "needsPassword", email: google.email });
+    }
+    if (
+      typeof password !== "string" ||
+      !(await existing.comparePassword(password))
+    ) {
+      return res.status(401).json({ message: "Incorrect password" });
+    }
 
-//     existing.googleId = google.googleId;
-//     await existing.save();
-//     return res.status(200).json(await logIn(existing));
-//   } catch (error) {
-//     console.error("Google login error:", error);
-//     return res.status(500).json({ message: "Something went wrong" });
-//   }
-// };
+    existing.googleId = google.googleId;
+    await existing.save();
+    return res.status(200).json(await logIn(existing));
+  } catch (error) {
+    console.error("Google login error:", error);
+    return res.status(500).json({ message: "Something went wrong" });
+  }
+};
 
 // // A new account, without a password
 // export const googleSignup = async (req: Request, res: Response) => {
