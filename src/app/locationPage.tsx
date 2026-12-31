@@ -14,6 +14,7 @@ import { useMyLocation } from "@/utils/useMyLocation";
 import { Ionicons } from "@expo/vector-icons";
 import {
   Camera,
+  LogManager,
   Map,
   Marker,
   UserLocation,
@@ -34,6 +35,11 @@ import {
   View,
 } from "react-native";
 import { Searchbar } from "react-native-paper";
+
+LogManager.onLog(
+  ({ tag, message }) =>
+    tag === "Mbgl-HttpRequest" && message.includes("CANCEL"),
+);
 
 const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const CLOSE_ZOOM = 14;
