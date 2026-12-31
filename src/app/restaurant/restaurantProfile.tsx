@@ -1,8 +1,9 @@
+import LocationReminder from "@/components/LocationReminder";
 import RestaurantForm, { restaurantToForm } from "@/components/RestaurantForm";
 import { isRestaurantOpen } from "@/utils/closedDays";
 import { describeDiscount } from "@/utils/discount";
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -89,7 +90,8 @@ const RestaurantProfile = () => {
   );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const [editing, setEditing] = useState(edit === "1");
   const [saving, setSaving] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
   const open = restaurant ? isRestaurantOpen(restaurant) : false;
@@ -288,6 +290,12 @@ const RestaurantProfile = () => {
             )}
           </View>
         )}
+        <View className="mx-4">
+          <LocationReminder
+            restaurant={restaurant}
+            onPress={() => setEditing(true)}
+          />
+        </View>
         <View className="mx-4 h-52 overflow-hidden rounded-3xl bg-[#143d7b]">
           {showCover ? (
             <Image
