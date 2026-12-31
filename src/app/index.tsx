@@ -1,5 +1,7 @@
-import { getMe, loginUser } from "@/api/authApi";
+import { getMe, googleLogin, loginUser } from "@/api/authApi";
 import { getMyRestaurant } from "@/api/restaurantApi";
+import { getGoogleToken, setNewGoogleUser } from "@/utils/googleLogin";
+import { startSession } from "@/utils/session";
 import { FontAwesome, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, router, useLocalSearchParams } from "expo-router";
@@ -14,6 +16,10 @@ export default function App() {
     useLocalSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [pendingGoogle, setPendingGoogle] = useState<{
+    idToken: string;
+    email: string;
+  } | null>(null);
   const [email, setEmail] = useState(
     typeof signupEmail === "string" ? signupEmail : "",
   );
@@ -31,7 +37,6 @@ export default function App() {
         const userRole = await SecureStore.getItemAsync("userRole");
 
         if (token && rememberPreference === "true") {
-          
           const expired = await getMe(token).then(
             () => false,
             (err) =>
@@ -75,39 +80,50 @@ export default function App() {
     try {
       setLoading(true);
 
-      const data = (await loginUser({
-        email: email.trim(),
-        password,
-      })) as { token: string; user?: { role?: string }; role?: string };
+      // Connect Google too, if they just tried it with this email
+      const connecting =
+        pendingGoogle?.email === email.trim().toLowerCase()
+          ? pendingGoogle
+          : null;
+      const data = connecting
+        ? await googleLogin({ idToken: connecting.idToken, password })
+        : await loginUser({ email: email.trim(), password });
 
-      if (!data?.token) {
-        throw new Error("Login response was invalid");
-      }
-
-      const userRole = data.role || data.user?.role || "customer";
-
-      await SecureStore.setItemAsync("authToken", data.token);
-      await SecureStore.setItemAsync("userRole", userRole);
-      await SecureStore.setItemAsync(
-        "rememberMePreference",
-        rememberMe ? "true" : "false",
-      );
-
-      // Initial route redirect upon successful login
-      if (userRole === "admin" || userRole === "Admin") {
-        router.replace("/admin/adminDashboard");
-      } else if (userRole === "restaurant" || userRole === "Restaurant") {
-        const restaurant = await getMyRestaurant();
-        router.replace(
-          restaurant
-            ? "/restaurant/restaurantDashboard"
-            : "/restaurant/createRestaurant",
-        );
-      } else {
-        router.replace("/home");
-      }
+      await startSession(data as { token: string }, rememberMe);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setError("");
+    setPendingGoogle(null);
+
+    try {
+      setLoading(true);
+      const idToken = await getGoogleToken();
+      if (!idToken) return; // closed the account list
+
+      const result = await googleLogin({ idToken });
+      if (result.status === "loggedIn") {
+        await startSession(result, rememberMe);
+      } else if (result.status === "needsPassword") {
+        setPendingGoogle({ idToken, email: result.email });
+        setEmail(result.email);
+        setPassword("");
+      } else {
+        setNewGoogleUser({
+          idToken,
+          email: result.email,
+          firstName: result.firstName,
+          lastName: result.lastName,
+        });
+        router.push("/googleSignup");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google login failed");
     } finally {
       setLoading(false);
     }
@@ -179,6 +195,12 @@ export default function App() {
               />
             </Pressable>
           </View>
+          {pendingGoogle && (
+            <Text className="mb-2 rounded-lg bg-blue-50 p-3 text-blue-900">
+              You already have an account with this email. Enter its password
+              once and tap Log In to connect Google.
+            </Text>
+          )}
           {error ? <Text className=" text-red-600">{error}</Text> : null}
           <View className="flex-row justify-between ">
             <Pressable
@@ -213,16 +235,14 @@ export default function App() {
             <Text className="mx-3 text-gray-400 text-sm">Or</Text>
             <View className="flex-1 h-px bg-gray-600" />
           </View>
-          <Pressable className="border border-gray-500 rounded-lg py-3 items-center mb-3 flex-row justify-center">
+          <Pressable
+            onPress={handleGoogle}
+            disabled={loading}
+            accessibilityRole="button"
+            className="border border-gray-500 rounded-lg py-3 items-center mb-3 flex-row justify-center">
             <FontAwesome name="google" size={20} color="#4B4B4B" />
             <Text className="font-bold ml-4 text-black">
               Continue with Google
-            </Text>
-          </Pressable>
-          <Pressable className="border border-gray-500 rounded-lg py-3 items-center mb-3 flex-row justify-center">
-            <FontAwesome name="facebook" size={20} color="#0000FF" />
-            <Text className="font-bold ml-4 text-black">
-              Continue with Facebook
             </Text>
           </Pressable>
         </View>
