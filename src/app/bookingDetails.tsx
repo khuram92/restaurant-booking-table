@@ -314,7 +314,11 @@ const BookingDetails = () => {
     "Address unavailable";
 
   const bookingCode = getBookingCode(booking, restaurantName);
-
+  const canGetDirections =
+    restaurant?.latitude !== undefined &&
+    restaurant.longitude !== undefined &&
+    (booking.status === "pending" || booking.status === "confirmed") &&
+    !canBookAgain(booking);
   return (
     <>
       <ScrollView
@@ -442,6 +446,22 @@ const BookingDetails = () => {
                 />
                 <Text className="ml-2 text-lg font-bold text-white">
                   {myReview ? "Edit Your Review" : "Leave a Review"}
+                </Text>
+              </Pressable>
+            )}
+            {canGetDirections && (
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: "/locationPage",
+                    params: { directionsTo: restaurant._id },
+                  })
+                }
+                accessibilityRole="button"
+                className="mb-3 flex-row items-center justify-center rounded-full bg-[#143d7b] py-4">
+                <Ionicons name="navigate" size={20} color="white" />
+                <Text className="ml-2 text-lg font-bold text-white">
+                  Get Directions
                 </Text>
               </Pressable>
             )}
