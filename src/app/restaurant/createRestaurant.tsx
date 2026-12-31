@@ -1,3 +1,4 @@
+import ClosedDays from "@/components/ClosedDays";
 import ImageUploader from "@/components/ImageUploader";
 import LocationPicker from "@/components/LocationPicker";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,7 +18,6 @@ import {
 } from "react-native";
 import { createRestaurant, resolveImageUrl } from "../../api/restaurantApi";
 import type { Coordinates } from "../../utils/location";
-import ClosedDays from "@/components/ClosedDays";
 
 const SEATING_OPTIONS = ["Indoor", "Outdoor", "Smoking"];
 const FLOOR_SUGGESTIONS = [
