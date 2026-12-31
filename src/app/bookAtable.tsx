@@ -535,6 +535,87 @@ export default function BookATable() {
             </View>
           ) : (
             <View className="mt-6">
+              {reviews.map((rev) => {
+                const customerName = rev.customer?.name || "Customer";
+                const avatar = rev.customer?.avatar;
+
+                const formattedDate = rev.createdAt
+                  ? new Date(rev.createdAt).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })
+                  : null;
+
+                return (
+                  <View
+                    key={rev._id}
+                    className="mb-4 rounded-2xl bg-gray-200 p-4 border border-gray-100 shadow-sm shadow-gray-200 active:scale-[0.99] transition-all">
+                    {/* Top Row: Customer Info & Rating */}
+                    <View className="flex-row items-center justify-between">
+                      {/* Customer Avatar & Name */}
+                      <View className="flex-row items-center gap-3">
+                        {avatar ? (
+                          <Image
+                            source={{ uri: avatar }}
+                            className="h-10 w-10 rounded-full border border-[#143d7b]"
+                          />
+                        ) : (
+                          <View className="h-10 w-10 items-center justify-center rounded-full bg-blue-100 border border-[#143d7b]">
+                            <Text className="text-xs font-bold text-[#143d7b]">
+                              {initialsOf(customerName)}
+                            </Text>
+                          </View>
+                        )}
+                        <View>
+                          <Text className="font-bold text-gray-900 text-base">
+                            {customerName}
+                          </Text>
+                          {formattedDate && (
+                            <Text className="text-xs text-gray-600 mt-0.5">
+                              {formattedDate}
+                            </Text>
+                          )}
+                        </View>
+                      </View>
+
+                      {/* Rating Pill Badge */}
+                      <View className="flex-row items-center bg-amber-50 px-2.5 py-1 rounded-full border border-amber-100">
+                        <Ionicons name="star" size={14} color="#D97706" />
+                        <Text className="ml-1 text-xs font-bold text-amber-700">
+                          {rev.rating}.0
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Review Comment Text (the comment is optional) */}
+                    {!!rev.comment && (
+                      <Text className="mt-3 text-sm leading-relaxed text-black font-normal">
+                        "{rev.comment}"
+                      </Text>
+                    )}
+
+                    {/* The restaurant's reply, if it has answered */}
+                    {rev.reply && (
+                      <View className="mt-3 rounded-xl border border-[#143d7b] bg-white p-3">
+                        <View className="flex-row items-center">
+                          <Ionicons
+                            name="return-down-forward"
+                            size={14}
+                            color="#2563EB"
+                          />
+                          <Text className="ml-1 text-xs font-bold text-[#143d7b]">
+                            Response from the restaurant
+                          </Text>
+                        </View>
+                        <Text className="mt-1 text-sm text-black">
+                          {rev.reply.text}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
               {reviewsBusy ? (
                 <ActivityIndicator className="my-4" color="#143d7b" />
               ) : reviewsError ? (
