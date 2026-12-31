@@ -86,68 +86,68 @@ export const googleLogin = async (req: Request, res: Response) => {
   }
 };
 
-// // A new account, without a password
-// export const googleSignup = async (req: Request, res: Response) => {
-//   try {
-//     const { idToken, phone, dob, role = "customer" } = req.body ?? {};
-//     const google = await readGoogleToken(idToken);
-//     if (!google) return res.status(401).json({ message: GOOGLE_FAILED });
+// A new account, without a password
+export const googleSignup = async (req: Request, res: Response) => {
+  try {
+    const { idToken, phone, dob, role = "customer" } = req.body ?? {};
+    const google = await readGoogleToken(idToken);
+    if (!google) return res.status(401).json({ message: GOOGLE_FAILED });
 
-//     // Some Google accounts have only one name, so the app may send them
-//     const name = (value: unknown, fallback: string) =>
-//       (typeof value === "string" && value.trim().slice(0, 50)) || fallback;
-//     const firstName = name(req.body.firstName, google.firstName);
-//     const lastName = name(req.body.lastName, google.lastName);
-//     if (!firstName || !lastName) {
-//       return res
-//         .status(400)
-//         .json({ message: "First and last name are required" });
-//     }
+    // Some Google accounts have only one name, so the app may send them
+    const name = (value: unknown, fallback: string) =>
+      (typeof value === "string" && value.trim().slice(0, 50)) || fallback;
+    const firstName = name(req.body.firstName, google.firstName);
+    const lastName = name(req.body.lastName, google.lastName);
+    if (!firstName || !lastName) {
+      return res
+        .status(400)
+        .json({ message: "First and last name are required" });
+    }
 
-//     const normalizedPhone = normalizePhone(phone);
-//     if (!PAKISTANI_PHONE_REGEX.test(normalizedPhone)) {
-//       return res
-//         .status(400)
-//         .json({ message: "Please enter a valid Pakistani phone number" });
-//     }
+    const normalizedPhone = normalizePhone(phone);
+    if (!PAKISTANI_PHONE_REGEX.test(normalizedPhone)) {
+      return res
+        .status(400)
+        .json({ message: "Please enter a valid Pakistani phone number" });
+    }
 
-//     const parsedDob = parseDob(dob);
-//     if (!parsedDob) {
-//       return res
-//         .status(400)
-//         .json({ message: "Please enter a valid date of birth" });
-//     }
+    const parsedDob = parseDob(dob);
+    if (!parsedDob) {
+      return res
+        .status(400)
+        .json({ message: "Please enter a valid date of birth" });
+    }
 
-//     if (!["customer", "restaurant", "admin"].includes(role)) {
-//       return res.status(400).json({ message: "Invalid account role" });
-//     }
+    if (!["customer", "restaurant", "admin"].includes(role)) {
+      return res.status(400).json({ message: "Invalid account role" });
+    }
 
-//     if (await User.exists({ email: google.email })) {
-//       return res.status(409).json({ message: "Email already registered" });
-//     }
-//     if (await User.exists({ phone: normalizedPhone })) {
-//       return res
-//         .status(409)
-//         .json({ message: "Phone number already registered" });
-//     }
+    if (await User.exists({ email: google.email })) {
+      return res.status(409).json({ message: "Email already registered" });
+    }
+    if (await User.exists({ phone: normalizedPhone })) {
+      return res
+        .status(409)
+        .json({ message: "Phone number already registered" });
+    }
 
-//     const user = await User.create({
-//       firstName,
-//       lastName,
-//       email: google.email,
-//       googleId: google.googleId,
-//       phone: normalizedPhone,
-//       dob: parsedDob,
-//       role,
-//     });
-//     return res.status(201).json(await logIn(user));
-//   } catch (error: any) {
-//     if (error?.code === 11000) {
-//       return res
-//         .status(409)
-//         .json({ message: "Email or phone number already registered" });
-//     }
-//     console.error("Google signup error:", error);
-//     return res.status(500).json({ message: "Something went wrong" });
-//   }
-// };
+    const user = await User.create({
+      firstName,
+      lastName,
+      email: google.email,
+      googleId: google.googleId,
+      phone: normalizedPhone,
+      dob: parsedDob,
+      role,
+    });
+    return res.status(201).json(await logIn(user));
+  } catch (error: any) {
+    if (error?.code === 11000) {
+      return res
+        .status(409)
+        .json({ message: "Email or phone number already registered" });
+    }
+    console.error("Google signup error:", error);
+    return res.status(500).json({ message: "Something went wrong" });
+  }
+};
