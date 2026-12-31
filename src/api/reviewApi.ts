@@ -80,7 +80,7 @@ export const getRestaurantReviews = async (
   page = 1,
   limit = 10,
 ): Promise<RestaurantReviews> => {
-  const response = await fetch(
+  const response = await fetchWithTimeout(
     `${API_URL}/reviews/restaurant/${restaurantId}?page=${page}&limit=${limit}`,
   );
 
@@ -97,7 +97,7 @@ export const createReview = async (input: {
 }): Promise<Review> => {
   const headers = await getAuthHeaders();
 
-  const response = await fetch(`${API_URL}/reviews`, {
+  const response = await fetchWithTimeout(`${API_URL}/reviews`, {
     method: "POST",
     headers,
     body: JSON.stringify(input),
@@ -114,7 +114,7 @@ export const createReview = async (input: {
 export const getMyReviews = async (): Promise<Review[]> => {
   const headers = await getAuthHeaders();
 
-  const response = await fetch(`${API_URL}/reviews/mine`, { headers });
+  const response = await fetchWithTimeout(`${API_URL}/reviews/mine`, { headers });
 
   const data = await parseResponse<{ reviews: Review[] }>(
     response,
@@ -136,7 +136,7 @@ export const updateReview = async (
 ): Promise<Review> => {
   const headers = await getAuthHeaders();
 
-  const response = await fetch(`${API_URL}/reviews/${reviewId}`, {
+  const response = await fetchWithTimeout(`${API_URL}/reviews/${reviewId}`, {
     method: "PATCH",
     headers,
     body: JSON.stringify(changes),
@@ -153,7 +153,7 @@ export const updateReview = async (
 export const deleteReview = async (reviewId: string): Promise<void> => {
   const headers = await getAuthHeaders();
 
-  const response = await fetch(`${API_URL}/reviews/${reviewId}`, {
+  const response = await fetchWithTimeout(`${API_URL}/reviews/${reviewId}`, {
     method: "DELETE",
     headers,
   });
@@ -170,7 +170,7 @@ export const replyToReview = async (
 ): Promise<Review> => {
   const headers = await getAuthHeaders();
 
-  const response = await fetch(`${API_URL}/reviews/${reviewId}/reply`, {
+  const response = await fetchWithTimeout(`${API_URL}/reviews/${reviewId}/reply`, {
     method: "PUT",
     headers,
     body: JSON.stringify({ text }),
