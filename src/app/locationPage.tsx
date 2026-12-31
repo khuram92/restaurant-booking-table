@@ -9,6 +9,7 @@ import RoutePanel from "@/components/RoutePanel";
 import { getClosedReason, isRestaurantOpen } from "@/utils/closedDays";
 import { distanceKm, withDistance } from "@/utils/distance";
 import type { Coordinates } from "@/utils/location";
+import { getSharedLocation } from "@/utils/sharedLocation";
 import { useDirections } from "@/utils/useDirections";
 import { useMyLocation } from "@/utils/useMyLocation";
 import { Ionicons } from "@expo/vector-icons";
@@ -30,6 +31,7 @@ import {
   Image,
   Keyboard,
   Pressable,
+  ScrollView,
   Text,
   useWindowDimensions,
   View,
@@ -47,6 +49,9 @@ const CARD_GAP = 12;
 // Keeps pins clear of the buttons at the top and the cards at the bottom
 const MAP_PADDING = { top: 70, right: 40, bottom: 230, left: 40 };
 const ROUTE_PADDING = { top: 60, right: 70, bottom: 50, left: 50 };
+
+const DISTANCES = [5, 10, 25, 50];
+let lastRadius: number | null = null;
 
 type Place = Restaurant & {
   latitude: number;
@@ -92,7 +97,15 @@ const getBounds = (
     ],
     [180, 90, -180, -90],
   );
-
+/** A box that fits everything within this many km. */
+const getAreaAround = (
+  { latitude, longitude }: Coordinates,
+  km: number,
+): [number, number, number, number] => {
+  const lat = km / 111; // one degree is about 111 km
+  const lng = lat / Math.cos((latitude * Math.PI) / 180);
+  return [longitude - lng, latitude - lat, longitude + lng, latitude + lat];
+};
 const sortByDistance = (places: Place[], me: Coordinates | null) =>
   me
     ? [...places].sort((a, b) => distanceKm(me, a) - distanceKm(me, b))
@@ -288,6 +301,7 @@ export default function LocationPage() {
   const [search, setSearch] = useState("");
   const [openOnly, setOpenOnly] = useState(false);
   const [topRated, setTopRated] = useState(false);
+  const [radius, setRadius] = useState(lastRadius);
   const [goingToId, setGoingToId] = useState<string | null>(
     directionsTo ?? null,
   ); // null = no directions
@@ -321,7 +335,8 @@ export default function LocationPage() {
             .toLowerCase()
             .includes(query) &&
           (!openOnly || isRestaurantOpen(r) === true) &&
-          (!topRated || (r.rating || 0) >= 4),
+          (!topRated || (r.rating || 0) >= 4) &&
+          (!radius || !myLocation || distanceKm(myLocation, r) <= radius),
       ),
       myLocation,
       false,
@@ -429,10 +444,25 @@ export default function LocationPage() {
     else void findMe(); // the effect above then moves the map
   };
 
+  const changeRadius = async (km: number | null) => {
+    if (km && !(await findMe())) return; // no distance without a location
+    lastRadius = km;
+    setRadius(km);
+
+    const me = getSharedLocation();
+    if (km && me) {
+      cameraRef.current?.fitBounds(getAreaAround(me, km), {
+        padding: MAP_PADDING,
+        duration: 800,
+      });
+    }
+  };
+
   const clearFilters = () => {
     setSearch("");
     setOpenOnly(false);
     setTopRated(false);
+    void changeRadius(null);
   };
 
   return (
@@ -485,6 +515,25 @@ export default function LocationPage() {
                 : ""}
             </Text>
           </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="mt-3 flex-grow-0"
+            contentContainerStyle={{ gap: 8 }}>
+            <Chip
+              label="Any distance"
+              selected={!radius}
+              onPress={() => void changeRadius(null)}
+            />
+            {DISTANCES.map((km) => (
+              <Chip
+                key={km}
+                label={`${km} km`}
+                selected={radius === km}
+                onPress={() => void changeRadius(km)}
+              />
+            ))}
+          </ScrollView>
         </View>
       )}
 
@@ -630,7 +679,9 @@ export default function LocationPage() {
                     <Text className="text-center text-base text-black">
                       {located.length === 0
                         ? "No restaurants have added their location yet."
-                        : "No restaurants match your search."}
+                        : radius
+                          ? `No restaurants match within ${radius} km.`
+                          : "No restaurants match your search."}
                     </Text>
                     {located.length > 0 && (
                       <Pressable
