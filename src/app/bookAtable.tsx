@@ -2,7 +2,7 @@ import MenuList from "@/components/MenuList";
 import { describeClosedDays } from "@/utils/closedDays";
 import { describeDiscount } from "@/utils/discount";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -29,7 +29,11 @@ import {
   resolveImageUrl,
   Restaurant,
 } from "../api/restaurantApi";
-import { getRestaurantReviews, type PublicReview } from "../api/reviewApi";
+import {
+  getRestaurantReviews,
+  type PublicReview,
+  type ReviewSummary,
+} from "../api/reviewApi";
 const TABS = ["Overview", "Menu", "Reviews"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -53,7 +57,10 @@ export default function BookATable() {
   const [isFavorite, setIsFavorite] = useState(false);
   const [isAboutExpanded, setIsAboutExpanded] = useState(false);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
-  const [loadingReviews, setLoadingReviews] = useState(true);
+  const [summary, setSummary] = useState<ReviewSummary | null>(null); // null = not loaded
+  const [reviewPage, setReviewPage] = useState({ page: 1, pages: 1 });
+  const [reviewsBusy, setReviewsBusy] = useState(false);
+  const [reviewsError, setReviewsError] = useState(false);
   const [menu, setMenu] = useState<MenuItem[] | null>(null); // null = not loaded
   const [menuError, setMenuError] = useState(false);
   useEffect(() => {
@@ -94,14 +101,42 @@ export default function BookATable() {
 
     return () => clearInterval(interval);
   }, [restaurant]);
-  useEffect(() => {
-    if (restaurant) {
-      getRestaurantReviews(restaurant._id)
-        .then((data) => setReviews(data.reviews))
-        .catch((err) => console.log("Failed to load reviews:", err))
-        .finally(() => setLoadingReviews(false));
-    }
-  }, [restaurant]);
+  const loadReviews = useCallback(
+    async (page: number) => {
+      if (!id) return;
+      try {
+        setReviewsBusy(true);
+        setReviewsError(false);
+        const data = await getRestaurantReviews(id, page);
+        // Page 1 starts again, later pages are added below
+        setReviews((current) =>
+          page === 1
+            ? data.reviews
+            : [
+                ...current,
+                ...data.reviews.filter(
+                  (r) => !current.some((c) => c._id === r._id),
+                ),
+              ],
+        );
+        setSummary(data.summary);
+        setReviewPage({ page, pages: data.pages });
+      } catch (err) {
+        console.log("Failed to load reviews:", err);
+        setReviewsError(true);
+      } finally {
+        setReviewsBusy(false);
+      }
+    },
+    [id],
+  );
+
+  // Also when coming back, e.g. after writing a review
+  useFocusEffect(
+    useCallback(() => {
+      void loadReviews(1);
+    }, [loadReviews]),
+  );
   const loadMenu = useCallback(async () => {
     if (!id) return;
     try {
@@ -224,7 +259,7 @@ export default function BookATable() {
     .map((u) => resolveImageUrl(u))
     .filter((u): u is string => !!u);
   const hasImages = imagesList.length > 0;
-  const rating = restaurant?.rating || 0;
+  const rating = summary?.average ?? restaurant?.rating ?? 0;
   const coverUri = hasImages
     ? imagesList[currentPhotoIndex % imagesList.length]
     : null;
@@ -298,7 +333,7 @@ export default function BookATable() {
                 {rating.toFixed(1)}
               </Text>
               <Text className="text-gray-900">
-                ({restaurant?.reviewCount || 0})
+                ({summary?.count ?? restaurant?.reviewCount ?? 0})
               </Text>
             </View>
 
@@ -500,87 +535,36 @@ export default function BookATable() {
             </View>
           ) : (
             <View className="mt-6">
-              {reviews.map((rev) => {
-                const customerName = rev.customer?.name || "Customer";
-                const avatar = rev.customer?.avatar;
-
-                const formattedDate = rev.createdAt
-                  ? new Date(rev.createdAt).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })
-                  : null;
-
-                return (
-                  <View
-                    key={rev._id}
-                    className="mb-4 rounded-2xl bg-gray-200 p-4 border border-gray-100 shadow-sm shadow-gray-200 active:scale-[0.99] transition-all">
-                    {/* Top Row: Customer Info & Rating */}
-                    <View className="flex-row items-center justify-between">
-                      {/* Customer Avatar & Name */}
-                      <View className="flex-row items-center gap-3">
-                        {avatar ? (
-                          <Image
-                            source={{ uri: avatar }}
-                            className="h-10 w-10 rounded-full border border-[#143d7b]"
-                          />
-                        ) : (
-                          <View className="h-10 w-10 items-center justify-center rounded-full bg-blue-100 border border-[#143d7b]">
-                            <Text className="text-xs font-bold text-[#143d7b]">
-                              {initialsOf(customerName)}
-                            </Text>
-                          </View>
-                        )}
-                        <View>
-                          <Text className="font-bold text-gray-900 text-base">
-                            {customerName}
-                          </Text>
-                          {formattedDate && (
-                            <Text className="text-xs text-gray-400 mt-0.5">
-                              {formattedDate}
-                            </Text>
-                          )}
-                        </View>
-                      </View>
-
-                      {/* Rating Pill Badge */}
-                      <View className="flex-row items-center bg-amber-50 px-2.5 py-1 rounded-full border border-amber-100">
-                        <Ionicons name="star" size={14} color="#D97706" />
-                        <Text className="ml-1 text-xs font-bold text-amber-700">
-                          {rev.rating}.0
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Review Comment Text (the comment is optional) */}
-                    {!!rev.comment && (
-                      <Text className="mt-3 text-sm leading-relaxed text-black font-normal">
-                        "{rev.comment}"
-                      </Text>
-                    )}
-
-                    {/* The restaurant's reply, if it has answered */}
-                    {rev.reply && (
-                      <View className="mt-3 rounded-xl border border-[#143d7b] bg-white p-3">
-                        <View className="flex-row items-center">
-                          <Ionicons
-                            name="return-down-forward"
-                            size={14}
-                            color="#2563EB"
-                          />
-                          <Text className="ml-1 text-xs font-bold text-[#143d7b]">
-                            Response from the restaurant
-                          </Text>
-                        </View>
-                        <Text className="mt-1 text-sm text-black">
-                          {rev.reply.text}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
+              {reviewsBusy ? (
+                <ActivityIndicator className="my-4" color="#143d7b" />
+              ) : reviewsError ? (
+                <Pressable
+                  onPress={() => void loadReviews(1)}
+                  accessibilityRole="button"
+                  className="items-center py-6">
+                  <Text className="text-black">
+                    Could not load the reviews.
+                  </Text>
+                  <Text className="mt-1 font-semibold text-[#143d7b]">
+                    Tap to try again
+                  </Text>
+                </Pressable>
+              ) : reviews.length === 0 ? (
+                <Text className="py-6 text-center font-semibold text-black">
+                  No reviews yet.
+                </Text>
+              ) : (
+                reviewPage.page < reviewPage.pages && (
+                  <Pressable
+                    onPress={() => void loadReviews(reviewPage.page + 1)}
+                    accessibilityRole="button"
+                    className="mb-4 items-center rounded-full border border-[#143d7b] py-3">
+                    <Text className="font-semibold text-[#143d7b]">
+                      Show more reviews
+                    </Text>
+                  </Pressable>
+                )
+              )}
             </View>
           )}
         </View>
