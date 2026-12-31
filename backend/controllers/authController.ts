@@ -15,6 +15,7 @@ import {
   normalizePhone,
   parseDob,
 } from "../utils/validation.js";
+import { readGoogleToken } from "../utils/googleAccount.js";
 
 const MAX_FOOD_INTERESTS = 20;
 
@@ -150,13 +151,22 @@ export const getMe = async (req: AuthRequest, res: Response) => {
       return res.status(401).json({ message: "Not authorized" });
     }
 
-    const user = await User.findById(req.userId).select("-password");
+    const user = await User.findById(req.userId);
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    return res.status(200).json({ user });
+    const {
+      password,
+      resetOtp: _otp,
+      resetOtpExpiresAt: _otpExpiry,
+      ...safeUser
+    } = user.toObject();
+    // The app hides the password boxes for accounts made with Google
+    return res
+      .status(200)
+      .json({ user: { ...safeUser, hasPassword: !!password } });
   } catch (error) {
     console.error("Get profile error:", error);
     return res.status(500).json({ message: "Something went wrong" });
@@ -246,7 +256,12 @@ export const updateAccount = async (req: AuthRequest, res: Response) => {
       }
       user.dob = date;
     }
-
+      if (!user.password) {
+        return res.status(400).json({
+          message:
+            "Your account uses Google. To add a password, log out and use Forgot Password.",
+        });
+      }
     const changingPassword = newPassword !== undefined;
 
     if (changingPassword) {
@@ -296,21 +311,30 @@ export const updateAccount = async (req: AuthRequest, res: Response) => {
 
 export const deleteAccount = async (req: AuthRequest, res: Response) => {
   try {
-    const { password } = req.body;
-
-    if (!password || typeof password !== "string") {
-      return res
-        .status(400)
-        .json({ message: "Password is required to delete your account" });
-    }
+        const { password, idToken } = req.body ?? {};
 
     const user = await User.findById(req.userId);
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    if (!(await user.comparePassword(password))) {
-      return res.status(401).json({ message: "Incorrect password" });
+    if (user.password) {
+      if (!password || typeof password !== "string") {
+        return res
+          .status(400)
+          .json({ message: "Password is required to delete your account" });
+      }
+      if (!(await user.comparePassword(password))) {
+        return res.status(401).json({ message: "Incorrect password" });
+      }
+    } else {
+      // No password: log in with the same Google account again instead
+      const google = await readGoogleToken(idToken);
+      if (!google || google.googleId !== user.googleId) {
+        return res
+          .status(401)
+          .json({ message: "Please confirm with your Google account" });
+      }
     }
 
     const owned = await Restaurant.countDocuments({ owner: user._id });
