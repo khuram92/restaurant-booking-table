@@ -256,15 +256,15 @@ export const updateAccount = async (req: AuthRequest, res: Response) => {
       }
       user.dob = date;
     }
+          const changingPassword = newPassword !== undefined;
+
+    if (changingPassword) {
       if (!user.password) {
         return res.status(400).json({
           message:
             "Your account uses Google. To add a password, log out and use Forgot Password.",
         });
       }
-    const changingPassword = newPassword !== undefined;
-
-    if (changingPassword) {
       if (!currentPassword || !(await user.comparePassword(currentPassword))) {
         return res
           .status(401)
