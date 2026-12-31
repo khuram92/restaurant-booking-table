@@ -50,14 +50,13 @@ export const ReviewModal = ({
 }: ReviewModalProps) => {
   const isEditing = !!existingReview;
 
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  
   useEffect(() => {
     if (!visible) return;
-    setRating(existingReview?.rating ?? 5);
+    setRating(existingReview?.rating ?? 0);
     setComment(existingReview?.comment ?? "");
   }, [visible, existingReview?._id]);
 
@@ -71,8 +70,12 @@ export const ReviewModal = ({
       if (existingReview) {
         // Send only what changed
         const changes: Partial<{ rating: number; comment: string }> = {};
-        if (rating !== existingReview.rating) changes.rating = rating;
-        if (text !== (existingReview.comment ?? "").trim()) changes.comment = text;
+        if (rating === 0) {
+          Alert.alert("Choose a rating", "Tap a star first.");
+          return;
+        }
+        if (text !== (existingReview.comment ?? "").trim())
+          changes.comment = text;
 
         if (Object.keys(changes).length === 0) {
           onClose(); // nothing changed
@@ -123,7 +126,9 @@ export const ReviewModal = ({
             } catch (error) {
               Alert.alert(
                 "Could not delete review",
-                error instanceof Error ? error.message : "Something went wrong.",
+                error instanceof Error
+                  ? error.message
+                  : "Something went wrong.",
               );
             } finally {
               setSubmitting(false);
@@ -232,15 +237,15 @@ export const ReviewModal = ({
                   </Text>
                 )}
               </Pressable>
-            </View>  
-              <Pressable
-                onPress={handleDelete}
-                disabled={submitting}
-                className="mt-4 items-center">
-                <Text className="text-sm font-semibold text-red-600">
-                  Delete my review
-                </Text>
-              </Pressable>
+            </View>
+            <Pressable
+              onPress={handleDelete}
+              disabled={submitting}
+              className="mt-4 items-center">
+              <Text className="text-sm font-semibold text-red-600">
+                Delete my review
+              </Text>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

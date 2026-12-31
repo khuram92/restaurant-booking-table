@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 
-import { API_URL } from "./config";
+import { API_URL, fetchWithTimeout } from "./config";
 // Same limit the backend enforces
 export const MAX_REVIEW_LENGTH = 1000;
 
