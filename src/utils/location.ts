@@ -37,3 +37,17 @@ export const getPlaceName = async (
     return null; // no internet, or the phone has no address service
   }
 };
+
+export const findAddress = async (
+  address: string,
+): Promise<Coordinates | null> => {
+  // Android only looks up addresses with location permission
+  const { granted } = await Location.requestForegroundPermissionsAsync();
+  if (!granted) {
+    throw new Error("Please allow location access in your phone settings.");
+  }
+  const [place] = await Location.geocodeAsync(address);
+  return place
+    ? { latitude: place.latitude, longitude: place.longitude }
+    : null;
+};
