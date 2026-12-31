@@ -9,11 +9,18 @@ const isOvernight = (r: Hours) => {
   return opening !== null && closing !== null && opening > closing;
 };
 
+// After this, a new day has started, whatever the opening hours say
+const LATEST_NIGHT_END = 6 * 60; // 6 AM
+
 /** The day the restaurant is working. At 1 AM, a place open until 2 AM is still on yesterday. */
 export const getWorkingDay = (r: Hours, now = new Date()): Date => {
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const minutes = now.getHours() * 60 + now.getMinutes();
-  if (isOvernight(r) && minutes < (parseTimeToMinutes(r.closingTime) ?? 0)) {
+  const nightEnds = Math.min(
+    parseTimeToMinutes(r.closingTime) ?? 0,
+    LATEST_NIGHT_END,
+  );
+  if (isOvernight(r) && minutes < nightEnds) {
     day.setDate(day.getDate() - 1);
   }
   return day;
