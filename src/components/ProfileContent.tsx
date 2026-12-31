@@ -1,3 +1,4 @@
+import { getGoogleToken } from "@/utils/googleLogin";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -25,6 +26,7 @@ type Profile = {
   email?: string;
   avatar?: string;
   foodInterests?: string[];
+  hasPassword?: boolean;
 };
 
 type Props = {
@@ -58,6 +60,7 @@ const cuisinesFrom = (restaurants: { cuisines?: unknown }[]): string[] => {
 
 const ProfileContent = ({ showFoodInterest = true }: Props) => {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const hasPassword = profile?.hasPassword !== false;
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [password, setPassword] = useState("");
@@ -168,6 +171,7 @@ const ProfileContent = ({ showFoodInterest = true }: Props) => {
         email: u?.email,
         avatar: u?.avatar,
         foodInterests: Array.isArray(u?.foodInterests) ? u.foodInterests : [],
+        hasPassword: u?.hasPassword !== false,
       });
     } catch (e) {
       console.log("Error loading profile:", e);
@@ -261,7 +265,7 @@ const ProfileContent = ({ showFoodInterest = true }: Props) => {
   };
 
   const handleDelete = async () => {
-    if (!password) {
+    if (hasPassword && !password) {
       Alert.alert(
         "Password required",
         "Enter your password to delete your account.",
@@ -278,7 +282,13 @@ const ProfileContent = ({ showFoodInterest = true }: Props) => {
         return;
       }
 
-      await deleteMe(token, password);
+      if (hasPassword) {
+        await deleteMe(token, { password });
+      } else {
+        const idToken = await getGoogleToken();
+        if (!idToken) return; // closed the account list
+        await deleteMe(token, { idToken });
+      }
 
       await clearSession();
       setShowDeleteModal(false);
@@ -585,22 +595,26 @@ const ProfileContent = ({ showFoodInterest = true }: Props) => {
                   style={{ marginBottom: 12 }}
                 />
 
-                <TextInput
-                  label="Current password"
-                  value={currentPassword}
-                  onChangeText={setCurrentPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  style={{ marginBottom: 12 }}
-                />
-                <TextInput
-                  label="New password (optional)"
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  style={{ marginBottom: 16 }}
-                />
+                {hasPassword && (
+                  <>
+                    <TextInput
+                      label="Current password"
+                      value={currentPassword}
+                      onChangeText={setCurrentPassword}
+                      secureTextEntry
+                      autoCapitalize="none"
+                      style={{ marginBottom: 12 }}
+                    />
+                    <TextInput
+                      label="New password (optional)"
+                      value={newPassword}
+                      onChangeText={setNewPassword}
+                      secureTextEntry
+                      autoCapitalize="none"
+                      style={{ marginBottom: 16 }}
+                    />
+                  </>
+                )}
 
                 {/* Action Buttons */}
                 <View className="mt-2 flex-row gap-3">
@@ -660,17 +674,21 @@ const ProfileContent = ({ showFoodInterest = true }: Props) => {
                 Confirm deletion
               </Text>
               <Text className="mt-2 text-gray-600 text-base font-medium">
-                Enter your password to permanently delete your account.
+                {hasPassword
+                  ? "Enter your password to permanently delete your account."
+                  : "To permanently delete your account, tap Delete and choose your Google account again."}
               </Text>
 
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Password"
-                secureTextEntry
-                autoCapitalize="none"
-                className=" rounded-full border border-gray-300 px-4 py-3"
-              />
+              {hasPassword && (
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Password"
+                  secureTextEntry
+                  autoCapitalize="none"
+                  className=" rounded-full border border-gray-300 px-4 py-3"
+                />
+              )}
 
               <View className="mt-5 flex-row gap-3">
                 <Pressable
