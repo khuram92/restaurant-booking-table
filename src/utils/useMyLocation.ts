@@ -34,12 +34,10 @@ export const useMyLocation = () => {
     }, []),
   );
 
-  /** Returns true if we know where the customer is. */
-  const findMe = async (): Promise<boolean> => {
-    if (getSharedLocation()) return true;
+    const locate = async (always: boolean): Promise<boolean> => {
     try {
       setLocating(true);
-      await updateSharedLocation();
+      await updateSharedLocation(always);
       return true;
     } catch (error) {
       Alert.alert(
@@ -52,5 +50,12 @@ export const useMyLocation = () => {
     }
   };
 
-  return { myLocation, locating, findMe };
+  /** Returns true if we know where the customer is. */
+  const findMe = async (): Promise<boolean> =>
+    getSharedLocation() ? true : locate(false);
+
+  /** Finds the phone again, even if we did so a moment ago. */
+  const refreshLocation = () => locate(true);
+
+  return { myLocation, locating, findMe, refreshLocation };
 };
