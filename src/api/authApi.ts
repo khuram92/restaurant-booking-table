@@ -52,12 +52,44 @@ export const updateMe = async (token: string, data: Record<string, unknown>) => 
   return res.user;
 };
 
-export const deleteMe = (token: string, password: string) =>
+// Confirmed with the password, or with Google for accounts without one
+export const deleteMe = (
+  token: string,
+  proof: { password: string } | { idToken: string },
+) =>
   request<{ message: string }>("me", {
     method: "DELETE",
-    body: { password },
+    body: proof,
     token,
   });
+
+type LoggedIn = {
+  status: "loggedIn";
+  token: string;
+  user?: { role?: string };
+};
+
+export type GoogleLoginResult =
+  | LoggedIn
+  | { status: "needsPassword"; email: string } // has an account, not connected yet
+  | {
+      status: "needsDetails"; // new person
+      email: string;
+      firstName: string;
+      lastName: string;
+    };
+
+export const googleLogin = (body: { idToken: string; password?: string }) =>
+  request<GoogleLoginResult>("google", { method: "POST", body });
+
+export const googleSignup = (body: {
+  idToken: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  dob: string;
+  role: string;
+}) => request<LoggedIn>("google/signup", { method: "POST", body });
 
 // --- NEW PASSWORD RESET FUNCTIONS ---
 
