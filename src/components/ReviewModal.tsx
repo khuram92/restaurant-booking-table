@@ -192,7 +192,7 @@ export const ReviewModal = ({
                 ))}
               </View>
               <Text className="mt-1 text-xs font-medium text-blue-700">
-                {RATING_LABELS[rating]}
+                {RATING_LABELS[rating] ?? "Tap a star"}
               </Text>
             </View>
 
@@ -238,14 +238,17 @@ export const ReviewModal = ({
                 )}
               </Pressable>
             </View>
-            <Pressable
-              onPress={handleDelete}
-              disabled={submitting}
-              className="mt-4 items-center">
-              <Text className="text-sm font-semibold text-red-600">
-                Delete my review
-              </Text>
-            </Pressable>
+            {isEditing && (
+              <Pressable
+                onPress={handleDelete}
+                disabled={submitting}
+                accessibilityRole="button"
+                className="mt-2 items-center py-3">
+                <Text className="text-sm font-semibold text-red-600">
+                  Delete my review
+                </Text>
+              </Pressable>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
