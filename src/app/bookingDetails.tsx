@@ -15,8 +15,8 @@ import {
 import { cancelBooking, getMyBookings, type Booking } from "../api/bookingApi";
 import { getRestaurantById, type Restaurant } from "../api/restaurantApi";
 import { getMyReviews, type Review } from "../api/reviewApi";
-import { getBookingCode } from "../utils/booking";
 import { bookAgain, canBookAgain } from "../utils/bookAgain";
+import { getBookingCode } from "../utils/booking";
 type IconName = keyof typeof Ionicons.glyphMap;
 
 type StatusConfig = {
@@ -436,12 +436,12 @@ const BookingDetails = () => {
                   myReview ? "bg-green-600" : "bg-amber-700"
                 }`}>
                 <Ionicons
-                  name={myReview ? "checkmark-circle" : "star"}
+                  name={myReview ? "create-outline" : "star"}
                   size={20}
                   color="white"
                 />
                 <Text className="ml-2 text-lg font-bold text-white">
-                  {myReview ? "Submited" : "Leave a Review"}
+                  {myReview ? "Edit Your Review" : "Leave a Review"}
                 </Text>
               </Pressable>
             )}
