@@ -261,7 +261,11 @@ export default function CreateRestaurant() {
           </Text>
         ) : null}
         <View className="mt-4">
-          <LocationPicker value={location} onChange={setLocation} />
+          <LocationPicker
+            value={location}
+            address={[form.address, form.city].filter(Boolean).join(", ")}
+            onChange={setLocation}
+          />
         </View>
         <Text className="mb-1 text-sm font-semibold text-gray-700">Phone</Text>
         <TextInput

@@ -410,7 +410,11 @@ const RestaurantForm = ({
           onChangeText={set("address")}
           placeholder="Street, area"
         />
-        <LocationPicker value={values.location} onChange={set("location")} />
+        <LocationPicker
+          value={values.location}
+          address={[values.address, values.city].filter(Boolean).join(", ")}
+          onChange={set("location")}
+        />
         <Field
           label="Phone"
           required
