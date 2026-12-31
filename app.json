@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/images/logo.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.mohhhash.client"
+      "package": "com.suavesolutions.tablebooking"
     },
     "web": {
       "output": "static",
