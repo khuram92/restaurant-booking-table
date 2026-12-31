@@ -11,7 +11,14 @@ import { useMyLocation } from "@/utils/useMyLocation";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Link, router, useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { useCallback, useRef, useState, type ComponentProps } from "react";
+import { getPlaceName } from "@/utils/location";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import {
   Alert,
   FlatList,
@@ -211,7 +218,20 @@ const FeaturedHorizontalCard = ({ item }: { item: Restaurant }) => {
 export default function Home() {
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"Nearby" | "All">("All");
-  const { myLocation, locating, findMe } = useMyLocation();
+    const { myLocation, locating, findMe, refreshLocation } = useMyLocation();
+  const [placeName, setPlaceName] = useState<string | null>(null);
+
+  // "Gulberg III, Lahore" for where the customer is now
+  useEffect(() => {
+    if (!myLocation) return;
+    let active = true;
+    void getPlaceName(myLocation).then((name) => {
+      if (active) setPlaceName(name);
+    });
+    return () => {
+      active = false; // ignore a late answer for an old place
+    };
+  }, [myLocation]);
 
   const showNearby = async () => {
     if (await findMe()) setActiveTab("Nearby");
@@ -416,15 +436,25 @@ export default function Home() {
             </Text>
 
             <View className="flex-row items-center">
-              <Text numberOfLines={3} className="flex-1 text-black text-base">
-                {profile?.address || "Address not provided"}
+                            <Text numberOfLines={3} className="flex-1 text-black text-base">
+                {placeName || profile?.address || "Address not provided"}
               </Text>
-              <Pressable onPress={loadProfile}>
-                <MaterialCommunityIcons
-                  name="refresh"
-                  size={20}
-                  color="#143d7b"
-                />
+              <Pressable
+                onPress={() => void refreshLocation()}
+                disabled={locating}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Update my location"
+                className="h-9 w-9 items-center justify-center">
+                {locating ? (
+                  <ActivityIndicator size="small" color="#143d7b" />
+                ) : (
+                  <MaterialCommunityIcons
+                    name="refresh"
+                    size={22}
+                    color="#143d7b"
+                  />
+                )}
               </Pressable>
             </View>
           </View>
