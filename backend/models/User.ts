@@ -10,7 +10,8 @@ export interface IUser extends Document {
   email: string;
   dob: Date;
   phone: string;
-  password: string;
+  password?: string; // none if they signed up with Google
+  googleId?: string;
   favorites: mongoose.Types.ObjectId[];
   address: string;
   role: UserRole;
@@ -53,8 +54,11 @@ const userSchema = new Schema<IUser>(
     },
     password: {
       type: String,
-      required: true,
+      required: function (this: IUser) {
+        return !this.googleId;
+      },
     },
+    googleId: { type: String, unique: true, sparse: true },
     address: { type: String },
     role: {
       type: String,
@@ -70,9 +74,11 @@ const userSchema = new Schema<IUser>(
   },
   { timestamps: true },
 );
-userSchema.methods.comparePassword = function (
+userSchema.methods.comparePassword = async function (
   candidatePassword: string,
 ): Promise<boolean> {
+  // Accounts made with Google have no password
+  if (!this.password) return false;
   return bcrypt.compare(candidatePassword, this.password);
 };
 
