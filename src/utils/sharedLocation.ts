@@ -17,10 +17,10 @@ export const subscribeToLocation = (listener: () => void) => {
   };
 };
 
-/** Finds the phone, unless we did so moments ago. Screens asking together share one search. */
-export const updateSharedLocation = (): Promise<void> => {
-  if (current && Date.now() - measuredAt < FRESH_MS) return Promise.resolve();
-
+export const updateSharedLocation = (always = false): Promise<void> => {
+  if (!always && current && Date.now() - measuredAt < FRESH_MS) {
+    return Promise.resolve();
+  }
   measuring ??= getCurrentLocation()
     .then((here) => {
       current = here;

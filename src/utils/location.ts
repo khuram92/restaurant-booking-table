@@ -17,3 +17,23 @@ export const getCurrentLocation = async (
   const { coords } = await Location.getCurrentPositionAsync({ accuracy });
   return { latitude: coords.latitude, longitude: coords.longitude };
 };
+
+
+export const getPlaceName = async (
+  place: Coordinates,
+): Promise<string | null> => {
+  try {
+    const [address] = await Location.reverseGeocodeAsync(place);
+    if (!address) return null;
+
+    // From small to large, without empty or repeated parts
+    const parts = [
+      address.street,
+      address.district ?? address.subregion,
+      address.city ?? address.region,
+    ].filter((part): part is string => !!part?.trim());
+    return [...new Set(parts)].join(", ") || null;
+  } catch {
+    return null; // no internet, or the phone has no address service
+  }
+};
