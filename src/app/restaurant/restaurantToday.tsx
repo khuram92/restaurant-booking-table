@@ -5,6 +5,7 @@ import {
 } from "@/api/bookingApi";
 import { formatPrice } from "@/api/menuApi";
 import { getMyRestaurant, type Restaurant } from "@/api/restaurantApi";
+import LocationReminder from "@/components/LocationReminder";
 import { getBookingCode } from "@/utils/booking";
 import { toDateString } from "@/utils/closedDays";
 import {
@@ -14,7 +15,7 @@ import {
   type DishTotal,
 } from "@/utils/today";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -230,7 +231,7 @@ const BookingCard = ({
 export default function RestaurantToday() {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [offset, setOffset] = useState(0); // 0 = today, 1 = tomorrow
-    const [now, setNow] = useState(() => new Date()); // moves on while the screen is open
+  const [now, setNow] = useState(() => new Date()); // moves on while the screen is open
   const [loaded, setLoaded] = useState<{
     day: string;
     bookings: Booking[];
@@ -261,7 +262,7 @@ export default function RestaurantToday() {
     }
   }, [offset]);
 
-    useFocusEffect(
+  useFocusEffect(
     useCallback(() => {
       const update = () => {
         setNow(new Date());
@@ -323,7 +324,7 @@ export default function RestaurantToday() {
       },
     ]);
 
-    const day = addDays(getWorkingDay(restaurant ?? {}, now), offset);
+  const day = addDays(getWorkingDay(restaurant ?? {}, now), offset);
   const ready = restaurant && loaded?.day === toDateString(day);
 
   // Rejected and cancelled bookings aren't coming
@@ -445,7 +446,15 @@ export default function RestaurantToday() {
               Could not update: {error}
             </Text>
           )}
-
+          <LocationReminder
+            restaurant={restaurant}
+            onPress={() =>
+              router.replace({
+                pathname: "/restaurant/restaurantProfile",
+                params: { edit: "1" },
+              })
+            }
+          />
           <View className="mb-4 flex-row gap-3">
             <Stat label="Bookings" value={String(bookings.length)} />
             <Stat label="Guests" value={String(guests)} />
